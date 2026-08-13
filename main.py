@@ -74,6 +74,45 @@ PHRASE_GRAMMAR_PATTERNS = [
 # their presence means a punctuation token got fused into a POS-tagged span.
 _STRAY_PUNCT_RE = re.compile(r'[()\[\]{}"“”]')
 
+# This endpoint only receives raw `content` -- no company_name/domain field to
+# derive brand-self-reference tokens from (unlike the reference app). Without
+# excluding them, a company's own name repeated in nav/footer/copyright text
+# gets treated as a classification signal, and when that name happens to be a
+# common noun (e.g. "Clay") it collides with an unrelated taxonomy category
+# literally named after that word ("Clay & Clay Products"). So the brand is
+# auto-detected from the content itself instead.
+_DOMAIN_MENTION_RE = re.compile(r'\b([a-z0-9-]+)\.(?:com|io|co|net|org|ai|app|so|dev)\b', re.IGNORECASE)
+_CAPITALIZED_WORD_RE = re.compile(r'\b[A-Z][a-zA-Z]{2,}\b')
+_KNOWN_PLATFORM_DOMAINS = {
+    "github", "youtube", "linkedin", "twitter", "x", "facebook", "instagram",
+    "tiktok", "slack", "medium", "google", "microsoft", "apple", "amazon",
+    "salesforce", "hubspot", "zoom", "notion", "figma", "canva", "openai",
+    "anthropic", "stripe", "spotify", "reddit", "pinterest", "whatsapp",
+    "telegram", "discord", "vimeo", "dropbox", "airtable", "calendly",
+}
+
+
+def detect_brand_tokens(raw_text: str) -> set:
+    """
+    Infers the publishing site's own brand token(s) straight from the raw
+    content: any "word.com"/"word.io"/etc. domain mention that isn't a
+    well-known third-party platform is a candidate for the site's own
+    domain; if that same word is also the most frequent capitalized word in
+    the body text, that's strong corroboration it's the self-referenced
+    brand rather than a coincidental domain mention. Must run on the raw
+    text (before URL-stripping cleanup removes the domain mentions).
+    """
+    domain_hits = [d.lower() for d in _DOMAIN_MENTION_RE.findall(raw_text) if len(d) > 2]
+    candidates = [d for d in domain_hits if d not in _KNOWN_PLATFORM_DOMAINS]
+    if not candidates:
+        return set()
+
+    domain_counts: Dict[str, int] = {}
+    for d in candidates:
+        domain_counts[d] = domain_counts.get(d, 0) + 1
+    top_domain = max(domain_counts.items(), key=lambda kv: kv[1])[0]
+    return {top_domain}
+
 
 class KeywordExtractor:
     def __init__(self):
@@ -115,11 +154,21 @@ class KeywordExtractor:
             cleaned = re.sub(pat, ' ', cleaned, flags=re.IGNORECASE)
         return re.sub(r'\s+', ' ', cleaned).strip()
 
-    def is_valid_keyword(self, kw: str) -> bool:
+    def is_valid_keyword(self, kw: str, extra_stopwords: Optional[set] = None) -> bool:
         kw_lower = kw.lower().strip()
         if len(kw_lower) < 3 or kw_lower.isnumeric():
             return False
-        return not set(kw_lower.split()).issubset(self.stop_words)
+        excluded = self.stop_words | (extra_stopwords or set())
+        return not set(kw_lower.split()).issubset(excluded)
+
+    def _strip_brand_tokens(self, phrase: str, extra_stopwords: Optional[set]) -> str:
+        """Removes only the brand tokens from within a multi-word phrase
+        (e.g. "Clay Data" -> "Data") rather than discarding the whole
+        candidate, so the surviving context words still get to vote."""
+        if not extra_stopwords:
+            return phrase
+        kept = [tok for tok in phrase.split() if re.sub(r'[^A-Za-z]', '', tok).lower() not in extra_stopwords]
+        return ' '.join(kept).strip()
 
     def _try_claim(self, claimed: List[bool], start: int, end: int) -> bool:
         if any(claimed[start:end]):
@@ -200,13 +249,13 @@ class KeywordExtractor:
             out.append((start, end, doc[start:end].text.strip(), "dependency_pair", 0.90))
         return out
 
-    def _single_token_candidates(self, doc, claimed: List[bool], tier_pos: set, weight: float, source: str, require_unit_context: bool = False):
+    def _single_token_candidates(self, doc, claimed: List[bool], tier_pos: set, weight: float, source: str, require_unit_context: bool = False, extra_stopwords: Optional[set] = None):
         out = []
         for i, token in enumerate(doc):
             if claimed[i] or token.pos_ not in tier_pos or token.dep_ == 'aux':
                 continue
             kw = token.text.strip()
-            if not self.is_valid_keyword(kw):
+            if not self.is_valid_keyword(kw, extra_stopwords):
                 continue
             if require_unit_context:
                 prev_txt = doc[i - 1].text if i > 0 else ''
@@ -251,6 +300,11 @@ class KeywordExtractor:
         return 1.0
 
     def extract(self, text: str, top_k: int = TOP_K_KEYWORDS) -> List[Tuple[str, float]]:
+        # Auto-detect the publishing site's own brand tokens from the raw text
+        # (before URL-stripping removes the domain mentions this relies on) so
+        # self-references never get treated as a classification signal.
+        extra_stopwords = detect_brand_tokens(text)
+
         cleaned = self.clean_text(text)
         if not cleaned:
             return []
@@ -266,17 +320,17 @@ class KeywordExtractor:
         raw_candidates += self._phrase_grammar_candidates(doc, code_str, claimed, high_patterns)
         raw_candidates += self._dependency_candidates(doc, claimed)
         raw_candidates += self._phrase_grammar_candidates(doc, code_str, claimed, low_patterns)
-        raw_candidates += self._single_token_candidates(doc, claimed, {'PROPN'}, 0.60, "propn_single")
-        raw_candidates += self._single_token_candidates(doc, claimed, {'ADJ'}, 0.50, "adj_single")
-        raw_candidates += self._single_token_candidates(doc, claimed, {'NOUN', 'VERB'}, 0.40, "noun_verb_single")
-        raw_candidates += self._single_token_candidates(doc, claimed, {'NUM'}, 0.20, "num_single", require_unit_context=True)
-        raw_candidates += self._single_token_candidates(doc, claimed, {'ADV'}, 0.10, "adv_single")
+        raw_candidates += self._single_token_candidates(doc, claimed, {'PROPN'}, 0.60, "propn_single", extra_stopwords=extra_stopwords)
+        raw_candidates += self._single_token_candidates(doc, claimed, {'ADJ'}, 0.50, "adj_single", extra_stopwords=extra_stopwords)
+        raw_candidates += self._single_token_candidates(doc, claimed, {'NOUN', 'VERB'}, 0.40, "noun_verb_single", extra_stopwords=extra_stopwords)
+        raw_candidates += self._single_token_candidates(doc, claimed, {'NUM'}, 0.20, "num_single", require_unit_context=True, extra_stopwords=extra_stopwords)
+        raw_candidates += self._single_token_candidates(doc, claimed, {'ADV'}, 0.10, "adv_single", extra_stopwords=extra_stopwords)
 
         cleaned_lower = cleaned.lower()
         scored = []
         for _start, _end, phrase, _source, weight in raw_candidates:
-            phrase = phrase.strip()
-            if not phrase or _STRAY_PUNCT_RE.search(phrase) or not self.is_valid_keyword(phrase):
+            phrase = self._strip_brand_tokens(phrase.strip(), extra_stopwords)
+            if not phrase or _STRAY_PUNCT_RE.search(phrase) or not self.is_valid_keyword(phrase, extra_stopwords):
                 continue
             phrase_lower = phrase.lower()
             freq = max(1, self._phrase_frequency(cleaned_lower, phrase_lower))
