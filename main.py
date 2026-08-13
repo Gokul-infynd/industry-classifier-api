@@ -1,0 +1,456 @@
+"""
+Industry Classifier API
+
+Single-file FastAPI server: POST raw text content, get back the predicted
+sector / industry / sub_industry.
+
+Pipeline (ported from the reference app, trimmed to exactly this path):
+  1. Multi-Signal Structural keyword extraction -- NER + POS-regex Phrase
+     Grammar + spaCy DependencyMatcher + single-token POS fallbacks, merged
+     into one non-overlapping ranked candidate list and rescaled by
+     in-document frequency and a taxonomy-dictionary prior.
+  2. Each ranked keyword is embedded and matched against a Qdrant collection
+     of taxonomy rows (sub_industry/industry/sector); per-row scores are
+     summed across keywords and the single highest-scoring row wins
+     ("Top 1 Highest Cosine Score").
+
+Run:
+    uv run uvicorn main:app --host 0.0.0.0 --port 8000
+"""
+
+import csv
+import os
+import re
+import uuid
+from contextlib import asynccontextmanager
+from typing import Any, Dict, List, Optional, Tuple
+
+import spacy
+from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException, Request
+from pydantic import BaseModel
+from qdrant_client import QdrantClient
+from qdrant_client.models import Distance, PointStruct, VectorParams
+from sentence_transformers import SentenceTransformer
+from spacy.matcher import DependencyMatcher
+
+load_dotenv()
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+QDRANT_HOST = os.getenv("QDRANT_HOST", "localhost")
+QDRANT_PORT = int(os.getenv("QDRANT_PORT", "6333"))
+QDRANT_COLLECTION = os.getenv("QDRANT_COLLECTION", "taxonomy_master")
+EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "all-mpnet-base-v2")
+MODEL_CACHE_DIR = os.getenv("MODEL_CACHE_DIR", os.path.join(BASE_DIR, "models"))
+TAXONOMY_CSV_PATH = os.getenv("TAXONOMY_CSV_PATH", os.path.join(BASE_DIR, "dataset", "master_taxonomy_unique.csv"))
+
+TOP_K_KEYWORDS = 20
+TOP_K_VECTOR_MATCHES = 12
+
+
+# =============================================================================
+# Multi-Signal Structural Keyword Extraction
+# =============================================================================
+
+POS_CODE_MAP = {
+    'NOUN': 'N', 'PROPN': 'P', 'ADJ': 'J', 'ADP': 'A',
+    'VERB': 'V', 'NUM': 'U', 'ADV': 'D',
+}
+_UNIT_HINT_RE = re.compile(
+    r'^(mw|gw|kw|kg|km|mi|ft|sqft|hr|hrs|hour|hours|day|days|year|years|'
+    r'employees|percent|users|customers|k|m|b|bn|mn|million|billion)$', re.IGNORECASE
+)
+# name, regex over POS-code string, structural weight, require a NOUN present.
+# Quantifiers are bounded (not "+") so a POS-tagging slip on a punctuation-
+# adjacent token can't chain a whole run-on sentence into one "phrase".
+PHRASE_GRAMMAR_PATTERNS = [
+    ("propn_run",        re.compile(r'P{2,6}'),              1.00, True),   # "Amazon Web Services"
+    ("noun_phrase",      re.compile(r'[JN]{2,6}'),            1.00, False),  # "commercial real estate"
+    ("prep_noun_phrase", re.compile(r'N{1,4}A[JN]{0,4}N{1,4}'), 0.95, False),  # "operation of gravel pits"
+    ("verb_noun_phrase", re.compile(r'V[JN]{0,4}N{1,3}'),     0.60, False),  # "manufacture textiles"
+    ("num_unit_phrase",  re.compile(r'U[JN]{0,3}N'),          0.30, False),  # "500 MW capacity"
+]
+# A legitimate phrase from clean running text never contains brackets/quotes;
+# their presence means a punctuation token got fused into a POS-tagged span.
+_STRAY_PUNCT_RE = re.compile(r'[()\[\]{}"“”]')
+
+
+class KeywordExtractor:
+    def __init__(self):
+        self.nlp = spacy.load("en_core_web_sm")
+
+        self.dep_matcher = DependencyMatcher(self.nlp.vocab)
+        # Head NOUN <- compound/amod modifier child, recursed at extraction
+        # time to also catch chained compounds ("supply chain management").
+        self.dep_matcher.add("COMPOUND_MOD", [[
+            {"RIGHT_ID": "head", "RIGHT_ATTRS": {"POS": "NOUN"}},
+            {"LEFT_ID": "head", "REL_OP": ">", "RIGHT_ID": "child", "RIGHT_ATTRS": {"DEP": "compound"}},
+        ]])
+        self.dep_matcher.add("AMOD_MOD", [[
+            {"RIGHT_ID": "head", "RIGHT_ATTRS": {"POS": "NOUN"}},
+            {"LEFT_ID": "head", "REL_OP": ">", "RIGHT_ID": "child", "RIGHT_ATTRS": {"DEP": "amod"}},
+        ]])
+
+        self._taxonomy_exact: Optional[set] = None
+        self._taxonomy_words: Optional[set] = None
+
+        self.boilerplate_patterns = [
+            r'skip\s+to\s+content', r'terms\s+of\s+service', r'privacy\s+policy',
+            r'cookie\s+settings', r'all\s+rights\s+reserved', r'start\s+free\s+trial',
+            r'get\s+a\s+demo', r'log\s+in', r'sign\s+up',
+            r'facebook\s+twitter\s+linkedin\s+youtube', r'lorem\s+ipsum',
+        ]
+        self.stop_words = set(self.nlp.Defaults.stop_words) | {
+            'link', 'slot', 'description', 'button', 'menu', 'header', 'footer',
+            'icon', 'page', 'click', 'form', 'skip', 'content', 'terms', 'privacy',
+            'http', 'https', 'www', 'com', 'org', 'home', 'site', 'view', 'read', 'open',
+        }
+
+    def clean_text(self, text: str) -> str:
+        if not text:
+            return ""
+        cleaned = re.sub(r'http[s]?://\S+|www\.\S+', '', text)
+        cleaned = re.sub(r'<[^>]+>', ' ', cleaned)
+        for pat in self.boilerplate_patterns:
+            cleaned = re.sub(pat, ' ', cleaned, flags=re.IGNORECASE)
+        return re.sub(r'\s+', ' ', cleaned).strip()
+
+    def is_valid_keyword(self, kw: str) -> bool:
+        kw_lower = kw.lower().strip()
+        if len(kw_lower) < 3 or kw_lower.isnumeric():
+            return False
+        return not set(kw_lower.split()).issubset(self.stop_words)
+
+    def _try_claim(self, claimed: List[bool], start: int, end: int) -> bool:
+        if any(claimed[start:end]):
+            return False
+        for i in range(start, end):
+            claimed[i] = True
+        return True
+
+    def _pos_code_string(self, doc) -> str:
+        return ''.join(POS_CODE_MAP.get(t.pos_, 'X') for t in doc)
+
+    def _ner_candidates(self, doc, claimed: List[bool]):
+        target_ents = {'ORG', 'PRODUCT', 'GPE', 'WORK_OF_ART', 'LAW', 'MONEY'}
+        out = []
+        for ent in sorted(doc.ents, key=lambda e: e.start):
+            if ent.label_ not in target_ents:
+                continue
+            # A legitimate entity is rarely long and never contains a finite
+            # verb -- catches the small model mistagging a whole clause as one entity.
+            if (ent.end - ent.start) > 8 or any(t.pos_ in ('VERB', 'AUX') for t in ent):
+                continue
+            if not self._try_claim(claimed, ent.start, ent.end):
+                continue
+            out.append((ent.start, ent.end, ent.text.strip(), "ner", 1.20))
+        return out
+
+    def _phrase_grammar_candidates(self, doc, code_str: str, claimed: List[bool], patterns):
+        out = []
+        for name, pattern, weight, require_noun in patterns:
+            for m in pattern.finditer(code_str):
+                start, end = m.start(), m.end()
+                if require_noun and 'N' not in m.group():
+                    continue
+                if not self._try_claim(claimed, start, end):
+                    continue
+                out.append((start, end, doc[start:end].text.strip(), name, weight))
+        return out
+
+    def _dependency_candidates(self, doc, claimed: List[bool]):
+        try:
+            matches = self.dep_matcher(doc)
+        except Exception:
+            return []
+
+        head_children: Dict[int, set] = {}
+        for _match_id, token_ids in matches:
+            head_i, child_i = token_ids[0], token_ids[1]
+            head_children.setdefault(head_i, set()).add(child_i)
+
+        def collect(head_i: int, seen: set) -> set:
+            acc = set(head_children.get(head_i, set()))
+            for c in list(acc):
+                if c in head_children and c not in seen:
+                    seen.add(c)
+                    acc |= collect(c, seen)
+            return acc
+
+        # Topmost heads (not themselves anyone's child) first, so a chained
+        # compound is captured as one full span rather than piecemeal.
+        all_children = set()
+        for cs in head_children.values():
+            all_children |= cs
+        ordered_heads = sorted(head_children.keys(), key=lambda h: (h in all_children, h))
+
+        out = []
+        for head_i in ordered_heads:
+            span_tokens = collect(head_i, {head_i}) | {head_i}
+            if len(span_tokens) < 2:
+                continue
+            start, end = min(span_tokens), max(span_tokens) + 1
+            # A mistagged edge can link non-adjacent tokens; if the min..max
+            # span is much wider than the tokens actually collected it would
+            # silently swallow unrelated words in between -- skip it.
+            if (end - start) > len(span_tokens) + 2:
+                continue
+            if not self._try_claim(claimed, start, end):
+                continue
+            out.append((start, end, doc[start:end].text.strip(), "dependency_pair", 0.90))
+        return out
+
+    def _single_token_candidates(self, doc, claimed: List[bool], tier_pos: set, weight: float, source: str, require_unit_context: bool = False):
+        out = []
+        for i, token in enumerate(doc):
+            if claimed[i] or token.pos_ not in tier_pos or token.dep_ == 'aux':
+                continue
+            kw = token.text.strip()
+            if not self.is_valid_keyword(kw):
+                continue
+            if require_unit_context:
+                prev_txt = doc[i - 1].text if i > 0 else ''
+                next_txt = doc[i + 1].text if i + 1 < len(doc) else ''
+                if not (_UNIT_HINT_RE.match(prev_txt) or _UNIT_HINT_RE.match(next_txt)):
+                    continue
+            claimed[i] = True
+            out.append((i, i + 1, kw, source, weight))
+        return out
+
+    def _phrase_frequency(self, cleaned_text_lower: str, phrase_lower: str) -> int:
+        try:
+            return len(re.findall(r'(?<!\w)' + re.escape(phrase_lower) + r'(?!\w)', cleaned_text_lower))
+        except re.error:
+            return 1
+
+    def _load_taxonomy_dictionary(self):
+        if self._taxonomy_exact is not None:
+            return
+        self._taxonomy_exact, self._taxonomy_words = set(), set()
+        try:
+            with open(TAXONOMY_CSV_PATH, newline='', encoding='utf-8') as f:
+                for row in csv.DictReader(f):
+                    for col in ('sub_industry', 'industry', 'sector'):
+                        name = (row.get(col) or '').strip()
+                        if not name:
+                            continue
+                        self._taxonomy_exact.add(name.lower())
+                        for w in re.findall(r'[a-z]{4,}', name.lower()):
+                            if w not in self.stop_words:
+                                self._taxonomy_words.add(w)
+        except Exception as e:
+            print(f"Warning: could not load taxonomy dictionary: {e}")
+
+    def _taxonomy_prior_boost(self, phrase_lower: str) -> float:
+        self._load_taxonomy_dictionary()
+        if phrase_lower in self._taxonomy_exact:
+            return 1.50
+        words = [w for w in re.findall(r'[a-z]{4,}', phrase_lower) if w not in self.stop_words]
+        if any(w in self._taxonomy_words for w in words):
+            return 1.15
+        return 1.0
+
+    def extract(self, text: str, top_k: int = TOP_K_KEYWORDS) -> List[Tuple[str, float]]:
+        cleaned = self.clean_text(text)
+        if not cleaned:
+            return []
+
+        doc = self.nlp(cleaned)
+        claimed = [False] * len(doc)
+        code_str = self._pos_code_string(doc)
+        high_patterns = [p for p in PHRASE_GRAMMAR_PATTERNS if p[2] >= 0.9]
+        low_patterns = [p for p in PHRASE_GRAMMAR_PATTERNS if p[2] < 0.9]
+
+        raw_candidates = []
+        raw_candidates += self._ner_candidates(doc, claimed)
+        raw_candidates += self._phrase_grammar_candidates(doc, code_str, claimed, high_patterns)
+        raw_candidates += self._dependency_candidates(doc, claimed)
+        raw_candidates += self._phrase_grammar_candidates(doc, code_str, claimed, low_patterns)
+        raw_candidates += self._single_token_candidates(doc, claimed, {'PROPN'}, 0.60, "propn_single")
+        raw_candidates += self._single_token_candidates(doc, claimed, {'ADJ'}, 0.50, "adj_single")
+        raw_candidates += self._single_token_candidates(doc, claimed, {'NOUN', 'VERB'}, 0.40, "noun_verb_single")
+        raw_candidates += self._single_token_candidates(doc, claimed, {'NUM'}, 0.20, "num_single", require_unit_context=True)
+        raw_candidates += self._single_token_candidates(doc, claimed, {'ADV'}, 0.10, "adv_single")
+
+        cleaned_lower = cleaned.lower()
+        scored = []
+        for _start, _end, phrase, _source, weight in raw_candidates:
+            phrase = phrase.strip()
+            if not phrase or _STRAY_PUNCT_RE.search(phrase) or not self.is_valid_keyword(phrase):
+                continue
+            phrase_lower = phrase.lower()
+            freq = max(1, self._phrase_frequency(cleaned_lower, phrase_lower))
+            taxonomy_boost = self._taxonomy_prior_boost(phrase_lower)
+            scored.append({"phrase": phrase, "structural_weight": weight, "freq": freq, "taxonomy_boost": taxonomy_boost})
+
+        if not scored:
+            return []
+
+        # Collapse repeated mentions of the same phrase to one ranked slot.
+        deduped: Dict[str, Dict[str, Any]] = {}
+        for c in scored:
+            key = c["phrase"].lower()
+            existing = deduped.get(key)
+            if existing is None or c["structural_weight"] > existing["structural_weight"]:
+                deduped[key] = c
+        scored = list(deduped.values())
+
+        max_freq = max(c["freq"] for c in scored) or 1
+        for c in scored:
+            importance = 0.35 + 0.65 * (c["freq"] / max_freq)
+            c["final_score"] = c["structural_weight"] * importance * c["taxonomy_boost"]
+
+        max_final = max(c["final_score"] for c in scored) or 1.0
+        for c in scored:
+            c["final_score"] = round(c["final_score"] / max_final, 4)
+
+        scored.sort(key=lambda c: c["final_score"], reverse=True)
+        return [(c["phrase"], c["final_score"]) for c in scored[:top_k]]
+
+
+# =============================================================================
+# Vector Taxonomy Matching (Qdrant)
+# =============================================================================
+
+class TaxonomyVectorService:
+    def __init__(self):
+        self.model = self._load_or_download_model(EMBEDDING_MODEL)
+        self.vector_size = self.model.get_embedding_dimension()
+        self.qdrant = QdrantClient(host=QDRANT_HOST, port=QDRANT_PORT)
+        self._ensure_indexed()
+
+    def _load_or_download_model(self, model_name: str) -> SentenceTransformer:
+        """Load from the local models/ cache if present (offline, no Hub
+        traffic); otherwise download once and save it there for next time."""
+        os.makedirs(MODEL_CACHE_DIR, exist_ok=True)
+        local_path = os.path.join(MODEL_CACHE_DIR, model_name.replace("/", "_"))
+        if os.path.isdir(local_path) and os.listdir(local_path):
+            print(f"Loading '{model_name}' from local cache (offline).")
+            return SentenceTransformer(local_path)
+        print(f"'{model_name}' not cached locally -- downloading once...")
+        model = SentenceTransformer(model_name)
+        model.save(local_path)
+        return model
+
+    def _ensure_indexed(self):
+        """Create the collection if missing, and populate it from the bundled
+        taxonomy CSV if it's empty -- makes a fresh deploy self-sufficient."""
+        if not self.qdrant.collection_exists(QDRANT_COLLECTION):
+            self.qdrant.create_collection(
+                collection_name=QDRANT_COLLECTION,
+                vectors_config=VectorParams(size=self.vector_size, distance=Distance.COSINE),
+            )
+        info = self.qdrant.get_collection(QDRANT_COLLECTION)
+        points_count = getattr(info, "points_count", 0) or 0
+        if points_count == 0:
+            self._index_taxonomy_csv()
+
+    def _index_taxonomy_csv(self):
+        if not os.path.exists(TAXONOMY_CSV_PATH):
+            print(f"Warning: taxonomy CSV not found at {TAXONOMY_CSV_PATH}; collection stays empty.")
+            return
+
+        records = []
+        with open(TAXONOMY_CSV_PATH, newline='', encoding='utf-8') as f:
+            for row in csv.DictReader(f):
+                sub = (row.get('sub_industry') or '').strip()
+                ind = (row.get('industry') or '').strip()
+                sec = (row.get('sector') or '').strip()
+                sic_desc = (row.get('sic_description') or '').strip()
+                name = sub or ind or sec
+                if not name:
+                    continue
+                embed_text = f"{name}: {sic_desc}" if sic_desc else name
+                records.append({"embed_text": embed_text, "sub_industry": sub, "industry": ind, "sector": sec})
+
+        print(f"Indexing {len(records)} taxonomy rows into '{QDRANT_COLLECTION}'...")
+        batch_size = 256
+        for i in range(0, len(records), batch_size):
+            batch = records[i:i + batch_size]
+            vectors = self.model.encode([r["embed_text"] for r in batch]).tolist()
+            points = [
+                PointStruct(
+                    id=uuid.uuid4().hex, vector=v,
+                    payload={"sub_industry": r["sub_industry"], "industry": r["industry"], "sector": r["sector"]},
+                )
+                for r, v in zip(batch, vectors)
+            ]
+            self.qdrant.upsert(collection_name=QDRANT_COLLECTION, points=points)
+        print("Taxonomy indexing complete.")
+
+    def classify(self, keyword_scores: List[Tuple[str, float]], top_k: int = TOP_K_VECTOR_MATCHES) -> Dict[str, str]:
+        """
+        Embeds each ranked keyword, queries the taxonomy collection, and
+        sums weighted cosine scores per (sub_industry, industry, sector) row
+        across all keywords. The single highest-scoring row wins.
+        """
+        if not keyword_scores:
+            return {"sector": "Unknown", "industry": "Unknown", "sub_industry": "Unknown"}
+
+        keywords = [kw for kw, _ in keyword_scores]
+        vectors = self.model.encode(keywords).tolist()
+
+        row_scores: Dict[Tuple[str, str, str], float] = {}
+        for (_, weight), vector in zip(keyword_scores, vectors):
+            hits = self.qdrant.query_points(collection_name=QDRANT_COLLECTION, query=vector, limit=top_k).points
+            for hit in hits:
+                key = (
+                    hit.payload.get("sub_industry", ""),
+                    hit.payload.get("industry", ""),
+                    hit.payload.get("sector", ""),
+                )
+                row_scores[key] = row_scores.get(key, 0.0) + hit.score * weight
+
+        if not row_scores:
+            return {"sector": "Unknown", "industry": "Unknown", "sub_industry": "Unknown"}
+
+        best_sub, best_ind, best_sec = max(row_scores.items(), key=lambda kv: kv[1])[0]
+        return {
+            "sector": best_sec or "Unknown",
+            "industry": best_ind or "Unknown",
+            "sub_industry": best_sub or "Unknown",
+        }
+
+
+# =============================================================================
+# FastAPI app
+# =============================================================================
+
+extractor: Optional[KeywordExtractor] = None
+vector_service: Optional[TaxonomyVectorService] = None
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    global extractor, vector_service
+    extractor = KeywordExtractor()
+    vector_service = TaxonomyVectorService()
+    yield
+
+
+app = FastAPI(title="Industry Classifier API", version="1.0.0", lifespan=lifespan)
+
+
+class ClassificationResponse(BaseModel):
+    sector: str
+    industry: str
+    sub_industry: str
+
+
+@app.get("/health")
+def health() -> Dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.post("/classify", response_model=ClassificationResponse)
+async def classify(request: Request) -> ClassificationResponse:
+    """Body is raw text (Content-Type: text/plain) -- just the paragraph of
+    content to classify, no JSON envelope required."""
+    body = await request.body()
+    content = body.decode("utf-8", errors="ignore").strip()
+    if not content:
+        raise HTTPException(status_code=400, detail="Request body must contain non-empty text content.")
+
+    keyword_scores = extractor.extract(content, top_k=TOP_K_KEYWORDS)
+    prediction = vector_service.classify(keyword_scores, top_k=TOP_K_VECTOR_MATCHES)
+    return ClassificationResponse(**prediction)
