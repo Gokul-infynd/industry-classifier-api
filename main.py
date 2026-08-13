@@ -39,7 +39,12 @@ load_dotenv()
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 QDRANT_HOST = os.getenv("QDRANT_HOST", "localhost")
 QDRANT_PORT = int(os.getenv("QDRANT_PORT", "6333"))
-QDRANT_COLLECTION = os.getenv("QDRANT_COLLECTION", "taxonomy_master")
+# Deliberately NOT "taxonomy_master" -- that name is also hardcoded by the
+# reference app's own vector_service.py. Sharing a Qdrant collection name
+# between two independent projects means one's schema/reindex can silently
+# corrupt or wipe the other's data if they ever point at the same Qdrant
+# instance (as they do here, both defaulting to localhost:6333).
+QDRANT_COLLECTION = os.getenv("QDRANT_COLLECTION", "industry_classifier_taxonomy")
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "all-mpnet-base-v2")
 MODEL_CACHE_DIR = os.getenv("MODEL_CACHE_DIR", os.path.join(BASE_DIR, "models"))
 TAXONOMY_CSV_PATH = os.getenv("TAXONOMY_CSV_PATH", os.path.join(BASE_DIR, "dataset", "master_taxonomy_unique.csv"))
@@ -415,7 +420,18 @@ class TaxonomyVectorService:
                 if not name:
                     continue
                 embed_text = f"{name}: {sic_desc}" if sic_desc else name
-                records.append({"embed_text": embed_text, "sub_industry": sub, "industry": ind, "sector": sec})
+                # Rows sourced from Postgres (industry expansion) carry no SIC
+                # description, so their embedding is just the bare category
+                # name with nothing to disambiguate it -- e.g. "Community
+                # Club" sits right on top of the literal word "community",
+                # the same bare-word-collision failure mode "Clay & Clay
+                # Products" had, just triggered by a different word. They
+                # stay in the index (still useful vocabulary) but are
+                # flagged so `classify()` can discount them.
+                records.append({
+                    "embed_text": embed_text, "sub_industry": sub, "industry": ind,
+                    "sector": sec, "curated": bool(sic_desc),
+                })
 
         print(f"Indexing {len(records)} taxonomy rows into '{QDRANT_COLLECTION}'...")
         batch_size = 256
@@ -425,12 +441,21 @@ class TaxonomyVectorService:
             points = [
                 PointStruct(
                     id=uuid.uuid4().hex, vector=v,
-                    payload={"sub_industry": r["sub_industry"], "industry": r["industry"], "sector": r["sector"]},
+                    payload={
+                        "sub_industry": r["sub_industry"], "industry": r["industry"],
+                        "sector": r["sector"], "curated": r["curated"],
+                    },
                 )
                 for r, v in zip(batch, vectors)
             ]
             self.qdrant.upsert(collection_name=QDRANT_COLLECTION, points=points)
         print("Taxonomy indexing complete.")
+
+    # Non-curated rows (no SIC description backing them) get a score penalty
+    # relative to curated ones -- they need disproportionately strong,
+    # consistent support across keywords to outrank a curated row, instead of
+    # winning outright off one generic-word collision.
+    NON_CURATED_DISCOUNT = 0.5
 
     def classify(self, keyword_scores: List[Tuple[str, float]], top_k: int = TOP_K_VECTOR_MATCHES) -> Dict[str, str]:
         """
@@ -453,7 +478,8 @@ class TaxonomyVectorService:
                     hit.payload.get("industry", ""),
                     hit.payload.get("sector", ""),
                 )
-                row_scores[key] = row_scores.get(key, 0.0) + hit.score * weight
+                discount = 1.0 if hit.payload.get("curated", True) else self.NON_CURATED_DISCOUNT
+                row_scores[key] = row_scores.get(key, 0.0) + hit.score * weight * discount
 
         if not row_scores:
             return {"sector": "Unknown", "industry": "Unknown", "sub_industry": "Unknown"}
