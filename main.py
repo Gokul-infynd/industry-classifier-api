@@ -456,6 +456,10 @@ class TaxonomyVectorService:
     # consistent support across keywords to outrank a curated row, instead of
     # winning outright off one generic-word collision.
     NON_CURATED_DISCOUNT = 0.5
+    # Below this raw cosine score, a match isn't a reliable industry signal
+    # regardless of rank or keyword weight -- see classify()'s docstring,
+    # point 3.
+    MIN_MATCH_SCORE = 0.42
 
     def classify(self, keyword_scores: List[Tuple[str, float]], top_k: int = TOP_K_VECTOR_MATCHES) -> Dict[str, str]:
         """
@@ -493,6 +497,21 @@ class TaxonomyVectorService:
            #1-ranked specific match outweigh the #7-ranked generic one instead
            of both counting equally.
 
+        3. Minimum match score floor. Rank-decay alone traded one failure
+           mode for another: a keyword with no genuine industry meaning
+           (e.g. a bare location name like "Dubai", heavily weighted just
+           because it's mentioned often) still returns *some* nearest
+           neighbor at rank 1 even if the best available match is a poor
+           one (raw cosine ~0.39, e.g. "Dubai" -> "Lebanese Restaurants" --
+           an artifact of restaurant listings mentioning cities a lot, not a
+           real signal). Under pure rank-decay that gets treated as a
+           confident rank-1 vote and can outweigh the correct answer. A
+           match below MIN_MATCH_SCORE is dropped before rank-decay is
+           applied, regardless of rank or keyword weight -- verified against
+           the same Tryfan content this was traced from: rank-decay alone
+           still picked the wrong row, adding the floor fixed it with a
+           comfortable margin.
+
         Final aggregation groups by sub_industry alone (not the full
         sub_industry/industry/sector triple) so per-keyword dedup actually
         consolidates across keywords too; the winning sub_industry reports
@@ -514,6 +533,8 @@ class TaxonomyVectorService:
             deduped_hits = []
             seen_subs = set()
             for hit in hits:
+                if hit.score < self.MIN_MATCH_SCORE:
+                    continue
                 sub = hit.payload.get("sub_industry", "")
                 if sub in seen_subs:
                     continue
