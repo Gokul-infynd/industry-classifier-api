@@ -13,3 +13,6 @@ wheels/
 # Cached embedding model weights (present on disk, not versioned -- ~400MB)
 models/
 
+# PM2 process logs
+logs/
+

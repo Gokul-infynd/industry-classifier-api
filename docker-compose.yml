@@ -1,0 +1,24 @@
+services:
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: qdrant_db
+    restart: unless-stopped
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    environment:
+      - TZ=Etc/UTC
+      - RUN_MODE=production
+    volumes:
+      - qdrant_storage:/qdrant/storage
+
+volumes:
+  qdrant_storage:
+    # Explicit literal name (no project-name prefixing) so this attaches to
+    # -- and reuses -- an already-existing "qdrant_storage" volume (e.g. on a
+    # dev machine that already has one from a prior manual `docker run`).
+    # On a fresh host where it doesn't exist yet, Compose creates it empty;
+    # main.py's TaxonomyVectorService self-indexes from the bundled
+    # dataset/master_taxonomy_unique.csv on first startup in that case, so
+    # no manual data migration step is needed either way.
+    name: qdrant_storage

@@ -84,7 +84,7 @@ def optimize_model(model_name, n_trials=200):
 def main():
     print(f"Cache: {len(CACHE)} test cases\n")
 
-    for model_name in ("mpnet", "gte-base"):
+    for model_name in ("mpnet", "gte-base", "industry-clf"):
         baseline = score_config(model_name, **CURRENT_DEFAULTS)
         print(f"=== {model_name} ===")
         print(f"  Baseline (current defaults {CURRENT_DEFAULTS}): {baseline:.3f} ({round(baseline*len(CACHE))}/{len(CACHE)})")
