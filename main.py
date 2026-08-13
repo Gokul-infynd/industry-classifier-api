@@ -460,8 +460,44 @@ class TaxonomyVectorService:
     def classify(self, keyword_scores: List[Tuple[str, float]], top_k: int = TOP_K_VECTOR_MATCHES) -> Dict[str, str]:
         """
         Embeds each ranked keyword, queries the taxonomy collection, and
-        sums weighted cosine scores per (sub_industry, industry, sector) row
-        across all keywords. The single highest-scoring row wins.
+        aggregates per sub_industry across all keywords. The single
+        highest-scoring sub_industry wins.
+
+        Two corrections vs. a naive flat sum of raw top-K scores, both found
+        by tracing a real misclassification (a luxury real estate site
+        landing on the generic "Property Lettings, Management, Development
+        and Sales" instead of the exact "Luxury Real Estate" row that exists
+        in the taxonomy):
+
+        1. Per-keyword dedup by sub_industry. The taxonomy has ~65 sub_industry
+           names indexed multiple times under different sector values (e.g.
+           "Specialized Consumer Services" x4, "Apparel" x4) -- legitimate
+           cross-sector categories in some cases, inconsistent data entry in
+           others. Either way, a single keyword match against that name
+           should count once, not once per sector duplicate; without this a
+           keyword that happens to hit a duplicated name gets 2-4x the
+           influence of one that hits a uniquely-named row.
+
+        2. Rank-decay (1/rank) instead of flat summation. A flat sum lets a
+           *mediocre* match (e.g. rank 7 of 12) contribute its full raw score,
+           identical to a rank-1 match -- so a generic row that's a "decent
+           enough" match for many different keywords (broad but shallow)
+           systematically outscores a specific row that's the single *best*
+           match for one keyword (narrow but deep). Traced on the actual
+           case: "real estate" (the dominant keyword) ranked the generic
+           "Property Lettings..." row 7th of 8 at raw score 0.480, which a
+           flat sum credited in full; "luxury real estate" ranked the exact
+           "Luxury Real Estate" row 1st at 0.660, but that keyword itself
+           carried lower weight (0.689 vs 1.0) since the bare phrase appears
+           more often on the page than the qualified one. Rank-decay lets the
+           #1-ranked specific match outweigh the #7-ranked generic one instead
+           of both counting equally.
+
+        Final aggregation groups by sub_industry alone (not the full
+        sub_industry/industry/sector triple) so per-keyword dedup actually
+        consolidates across keywords too; the winning sub_industry reports
+        the industry/sector from whichever underlying point scored highest
+        for it.
         """
         if not keyword_scores:
             return {"sector": "Unknown", "industry": "Unknown", "sub_industry": "Unknown"}
@@ -469,25 +505,37 @@ class TaxonomyVectorService:
         keywords = [kw for kw, _ in keyword_scores]
         vectors = self.model.encode(keywords).tolist()
 
-        row_scores: Dict[Tuple[str, str, str], float] = {}
+        sub_scores: Dict[str, float] = {}
+        sub_best_point: Dict[str, Dict[str, Any]] = {}  # sub_industry -> payload of its best-scoring hit seen so far
+
         for (_, weight), vector in zip(keyword_scores, vectors):
             hits = self.qdrant.query_points(collection_name=QDRANT_COLLECTION, query=vector, limit=top_k).points
-            for hit in hits:
-                key = (
-                    hit.payload.get("sub_industry", ""),
-                    hit.payload.get("industry", ""),
-                    hit.payload.get("sector", ""),
-                )
-                discount = 1.0 if hit.payload.get("curated", True) else self.NON_CURATED_DISCOUNT
-                row_scores[key] = row_scores.get(key, 0.0) + hit.score * weight * discount
 
-        if not row_scores:
+            deduped_hits = []
+            seen_subs = set()
+            for hit in hits:
+                sub = hit.payload.get("sub_industry", "")
+                if sub in seen_subs:
+                    continue
+                seen_subs.add(sub)
+                deduped_hits.append(hit)
+
+            for rank, hit in enumerate(deduped_hits, start=1):
+                sub = hit.payload.get("sub_industry", "")
+                discount = 1.0 if hit.payload.get("curated", True) else self.NON_CURATED_DISCOUNT
+                contribution = hit.score * weight * discount / rank
+                sub_scores[sub] = sub_scores.get(sub, 0.0) + contribution
+                if sub not in sub_best_point or hit.score > sub_best_point[sub]["_score"]:
+                    sub_best_point[sub] = {**hit.payload, "_score": hit.score}
+
+        if not sub_scores:
             return {"sector": "Unknown", "industry": "Unknown", "sub_industry": "Unknown"}
 
-        best_sub, best_ind, best_sec = max(row_scores.items(), key=lambda kv: kv[1])[0]
+        best_sub = max(sub_scores.items(), key=lambda kv: kv[1])[0]
+        best_payload = sub_best_point[best_sub]
         return {
-            "sector": best_sec or "Unknown",
-            "industry": best_ind or "Unknown",
+            "sector": best_payload.get("sector") or "Unknown",
+            "industry": best_payload.get("industry") or "Unknown",
             "sub_industry": best_sub or "Unknown",
         }
 
