@@ -49,8 +49,11 @@ EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "all-mpnet-base-v2")
 MODEL_CACHE_DIR = os.getenv("MODEL_CACHE_DIR", os.path.join(BASE_DIR, "models"))
 TAXONOMY_CSV_PATH = os.getenv("TAXONOMY_CSV_PATH", os.path.join(BASE_DIR, "dataset", "master_taxonomy_unique.csv"))
 
-TOP_K_KEYWORDS = 20
-TOP_K_VECTOR_MATCHES = 12
+# Tuned via Bayesian search (Optuna/TPE, 200 trials) against a 21-case
+# labeled benchmark: 95.2% accuracy (20/21) vs. 90.5% (19/21) at the prior
+# defaults (20/12/0.42/0.5). See scripts/optimize_hyperparams.py.
+TOP_K_KEYWORDS = 24
+TOP_K_VECTOR_MATCHES = 22
 
 
 # =============================================================================
@@ -455,11 +458,15 @@ class TaxonomyVectorService:
     # relative to curated ones -- they need disproportionately strong,
     # consistent support across keywords to outrank a curated row, instead of
     # winning outright off one generic-word collision.
-    NON_CURATED_DISCOUNT = 0.5
     # Below this raw cosine score, a match isn't a reliable industry signal
     # regardless of rank or keyword weight -- see classify()'s docstring,
     # point 3.
-    MIN_MATCH_SCORE = 0.42
+    # Both tuned via Bayesian search (Optuna/TPE, 200 trials) against a
+    # 21-case labeled benchmark alongside TOP_K_KEYWORDS/TOP_K_VECTOR_MATCHES
+    # above: 95.2% accuracy (20/21) vs. 90.5% (19/21) at the prior defaults
+    # (0.5/0.42). See scripts/optimize_hyperparams.py.
+    NON_CURATED_DISCOUNT = 0.46
+    MIN_MATCH_SCORE = 0.49
 
     def classify(self, keyword_scores: List[Tuple[str, float]], top_k: int = TOP_K_VECTOR_MATCHES) -> Dict[str, str]:
         """

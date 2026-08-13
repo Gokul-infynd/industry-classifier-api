@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
     "en-core-web-sm",
     "fastapi>=0.141.1",
+    "optuna>=4.9.0",
     "pydantic>=2.13.4",
     "python-dotenv>=1.2.2",
     "qdrant-client>=1.19.0",
