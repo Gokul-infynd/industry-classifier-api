@@ -1,8 +1,8 @@
 """
 Industry Classifier API
 
-Single-file FastAPI server: POST raw text content, get back the predicted
-sector / industry / sub_industry.
+Single-file FastAPI server: POST {"content": "..."} with a paragraph of
+text, get back the predicted sector / industry / sub_industry.
 
 Pipeline (ported from the reference app, trimmed to exactly this path):
   1. Multi-Signal Structural keyword extraction -- NER + POS-regex Phrase
@@ -27,7 +27,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import spacy
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, PointStruct, VectorParams
@@ -431,6 +431,10 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Industry Classifier API", version="1.0.0", lifespan=lifespan)
 
 
+class ClassifyRequest(BaseModel):
+    content: str
+
+
 class ClassificationResponse(BaseModel):
     sector: str
     industry: str
@@ -443,13 +447,11 @@ def health() -> Dict[str, str]:
 
 
 @app.post("/classify", response_model=ClassificationResponse)
-async def classify(request: Request) -> ClassificationResponse:
-    """Body is raw text (Content-Type: text/plain) -- just the paragraph of
-    content to classify, no JSON envelope required."""
-    body = await request.body()
-    content = body.decode("utf-8", errors="ignore").strip()
+async def classify(payload: ClassifyRequest) -> ClassificationResponse:
+    """Pass the paragraph of text to classify in the "content" field."""
+    content = (payload.content or "").strip()
     if not content:
-        raise HTTPException(status_code=400, detail="Request body must contain non-empty text content.")
+        raise HTTPException(status_code=400, detail="'content' must be non-empty text.")
 
     keyword_scores = extractor.extract(content, top_k=TOP_K_KEYWORDS)
     prediction = vector_service.classify(keyword_scores, top_k=TOP_K_VECTOR_MATCHES)
