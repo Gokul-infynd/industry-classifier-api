@@ -122,6 +122,27 @@ def detect_brand_tokens(raw_text: str) -> set:
     return {top_domain}
 
 
+_TLD_SUFFIX_RE = re.compile(r'\.(com|io|co|net|org|ai|app|so|dev|uk|us|biz|info)$', re.IGNORECASE)
+
+
+def brand_tokens_from_domain(domain: str) -> set:
+    """
+    When the caller supplies the company's own domain directly, that's
+    ground truth -- no need to guess it from the content the way
+    detect_brand_tokens() does. Strips scheme/www/path and the TLD, then
+    takes every remaining alphabetic label as a brand token, so
+    "https://sculpt.clay.com/foo" -> {"sculpt", "clay"} (both the
+    subdomain and the registrable name are self-references worth excluding).
+    """
+    if not domain:
+        return set()
+    raw = re.sub(r'^https?://', '', domain.strip(), flags=re.IGNORECASE)
+    raw = re.sub(r'^www\.', '', raw, flags=re.IGNORECASE)
+    raw = raw.split('/')[0]
+    raw = _TLD_SUFFIX_RE.sub('', raw)
+    return {part.lower() for part in re.findall(r'[A-Za-z]{2,}', raw)}
+
+
 class KeywordExtractor:
     def __init__(self):
         self.nlp = spacy.load("en_core_web_sm")
@@ -307,11 +328,13 @@ class KeywordExtractor:
             return 1.15
         return 1.0
 
-    def extract(self, text: str, top_k: int = TOP_K_KEYWORDS) -> List[Tuple[str, float]]:
-        # Auto-detect the publishing site's own brand tokens from the raw text
-        # (before URL-stripping removes the domain mentions this relies on) so
+    def extract(self, text: str, top_k: int = TOP_K_KEYWORDS, domain: Optional[str] = None) -> List[Tuple[str, float]]:
+        # If the caller supplies the domain, it's ground truth -- derive brand
+        # tokens directly from it rather than guessing from the content.
+        # Otherwise fall back to auto-detecting a self-referenced domain
+        # mention in the raw text (before URL-stripping removes it) so
         # self-references never get treated as a classification signal.
-        extra_stopwords = detect_brand_tokens(text)
+        extra_stopwords = brand_tokens_from_domain(domain) if domain else detect_brand_tokens(text)
 
         cleaned = self.clean_text(text)
         if not cleaned:
@@ -589,12 +612,31 @@ app = FastAPI(title="Industry Classifier API", version="1.0.0", lifespan=lifespa
 
 class ClassifyRequest(BaseModel):
     content: str
+    # Optional. When supplied, it's treated as ground truth for the site's own
+    # brand/self-reference tokens (see brand_tokens_from_domain) instead of
+    # guessing them from the content.
+    domain: Optional[str] = None
 
 
 class ClassificationResponse(BaseModel):
     sector: str
     industry: str
     sub_industry: str
+
+
+class BulkClassifyItem(BaseModel):
+    # Both optional at the schema level so a malformed item ({}) doesn't fail
+    # the whole batch -- it's instead reported per-item as an error below.
+    domain: Optional[str] = None
+    content: Optional[str] = None
+
+
+class BulkClassificationResult(BaseModel):
+    domain: Optional[str] = None
+    sector: str
+    industry: str
+    sub_industry: str
+    error: Optional[str] = None
 
 
 @app.get("/health")
@@ -604,11 +646,39 @@ def health() -> Dict[str, str]:
 
 @app.post("/classify", response_model=ClassificationResponse)
 async def classify(payload: ClassifyRequest) -> ClassificationResponse:
-    """Pass the paragraph of text to classify in the "content" field."""
+    """Pass the paragraph of text to classify in the "content" field.
+    Optionally pass "domain" for authoritative brand-token exclusion."""
     content = (payload.content or "").strip()
     if not content:
         raise HTTPException(status_code=400, detail="'content' must be non-empty text.")
 
-    keyword_scores = extractor.extract(content, top_k=TOP_K_KEYWORDS)
+    keyword_scores = extractor.extract(content, top_k=TOP_K_KEYWORDS, domain=payload.domain)
     prediction = vector_service.classify(keyword_scores, top_k=TOP_K_VECTOR_MATCHES)
     return ClassificationResponse(**prediction)
+
+
+@app.post("/classify/bulk", response_model=List[BulkClassificationResult])
+async def classify_bulk(payload: List[BulkClassifyItem]) -> List[BulkClassificationResult]:
+    """
+    Same as /classify, for a batch: pass a JSON array of {"domain": "...",
+    "content": "..."} objects. "domain" is optional per item but recommended
+    (see ClassifyRequest.domain) -- it's echoed back in each result so
+    callers can correlate responses to inputs by position or by domain. A
+    single malformed/empty item is reported with an "error" field rather
+    than failing the whole batch.
+    """
+    results = []
+    for item in payload:
+        content = (item.content or "").strip()
+        if not content:
+            results.append(BulkClassificationResult(
+                domain=item.domain, sector="Unknown", industry="Unknown", sub_industry="Unknown",
+                error="'content' must be non-empty text.",
+            ))
+            continue
+
+        keyword_scores = extractor.extract(content, top_k=TOP_K_KEYWORDS, domain=item.domain)
+        prediction = vector_service.classify(keyword_scores, top_k=TOP_K_VECTOR_MATCHES)
+        results.append(BulkClassificationResult(domain=item.domain, **prediction))
+
+    return results

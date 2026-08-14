@@ -84,7 +84,12 @@ final_score = structural_weight × frequency_importance × taxonomy_prior_boost
 
 Duplicate phrases (the same wording surfaced by more than one extractor) are collapsed to a single entry, keeping the higher structural weight. Scores are then normalized to `[0, 1]` and the top `TOP_K_KEYWORDS` survive.
 
-**Brand self-reference filtering.** A company's own name is usually the single most frequent proper noun in its own scraped content — it's in the nav bar, the footer, the copyright notice, every other sentence. Left in, it becomes the dominant "keyword," which is a problem whenever the brand happens to also be an ordinary word or matches an unrelated taxonomy category by coincidence. Since this endpoint receives only raw `content` (no separate company-name field), the brand is inferred directly from the text: any `word.com` / `word.io` / etc. domain mention that isn't a well-known third-party platform (GitHub, LinkedIn, YouTube, Slack, and similar are excluded) is a brand candidate, and the most frequently mentioned such domain root is taken as the site's own brand. Its token is then stripped everywhere it appears — including from *inside* multi-word phrases (`"Acme Data"` → `"Data"`), so the surrounding context still gets to contribute rather than discarding the whole phrase.
+**Brand self-reference filtering.** A company's own name is usually the single most frequent proper noun in its own scraped content — it's in the nav bar, the footer, the copyright notice, every other sentence. Left in, it becomes the dominant "keyword," which is a problem whenever the brand happens to also be an ordinary word or matches an unrelated taxonomy category by coincidence. Two ways the brand gets identified, in priority order:
+
+1. **Caller-supplied `domain`.** If the request includes it, it's treated as ground truth: the scheme, `www.`, path, and TLD are stripped, and every remaining alphabetic label becomes a brand token (`"https://sculpt.clay.com"` → `{"sculpt", "clay"}`).
+2. **Auto-detected from content**, when no `domain` was supplied. Any `word.com` / `word.io` / etc. mention in the text that isn't a well-known third-party platform (GitHub, LinkedIn, YouTube, Slack, and similar are excluded) is a brand candidate, and the most frequently mentioned such domain root is taken as the site's own brand.
+
+Either way, the resulting token is stripped everywhere it appears — including from *inside* multi-word phrases (`"Acme Data"` → `"Data"`), so the surrounding context still gets to contribute rather than discarding the whole phrase.
 
 ### Stage 2 — Vector taxonomy matching
 
@@ -144,8 +149,13 @@ The bundled CSV is versioned in this repo — a fresh deploy needs no external d
 **Request body**
 
 ```json
-{ "content": "string — any length of free text describing the business" }
+{
+  "content": "string — any length of free text describing the business",
+  "domain": "string, optional — e.g. \"clay.com\""
+}
 ```
+
+`domain`, when supplied, is ground truth for the site's own brand/self-reference tokens (see [Brand self-reference filtering](#stage-1--multi-signal-keyword-extraction)) — it's used directly instead of being guessed from the content. Recommended whenever the caller already knows it, since a domain mention isn't always present in scraped content.
 
 **Response `200`**
 
@@ -170,7 +180,42 @@ If no confident match is found for any field, that field is returned as `"Unknow
 ```bash
 curl -X POST http://localhost:2000/classify \
   -H "Content-Type: application/json" \
-  -d '{"content": "We manufacture custom sheet metal fabrication parts, precision CNC machining, and welding services for the automotive and aerospace industries."}'
+  -d '{"domain": "acme-manufacturing.com", "content": "We manufacture custom sheet metal fabrication parts, precision CNC machining, and welding services for the automotive and aerospace industries."}'
+```
+
+### `POST /classify/bulk`
+
+Same classification, for a batch. Request body is a JSON **array** (not wrapped in an object) of `{"domain": ..., "content": ...}` items — both fields optional at the schema level, so a malformed item doesn't reject the whole batch.
+
+**Request body**
+
+```json
+[
+  { "domain": "acme-manufacturing.com", "content": "..." },
+  { "domain": "example.com", "content": "..." }
+]
+```
+
+**Response `200`** — one result per input item, same order, each carrying its `domain` back for correlation:
+
+```json
+[
+  { "domain": "acme-manufacturing.com", "sector": "Manufacturing & Industrials", "industry": "Precision & Specialized Engineering", "sub_industry": "Precision Engineers", "error": null },
+  { "domain": "example.com", "sector": "Unknown", "industry": "Unknown", "sub_industry": "Unknown", "error": "'content' must be non-empty text." }
+]
+```
+
+An item with empty/missing `content` doesn't fail the request — it comes back with `"Unknown"` fields and a non-null `error`, so one bad row in a large batch doesn't lose the rest of the results.
+
+**Example**
+
+```bash
+curl -X POST http://localhost:2000/classify/bulk \
+  -H "Content-Type: application/json" \
+  -d '[
+        {"domain": "acme-manufacturing.com", "content": "We manufacture custom sheet metal fabrication parts for the automotive and aerospace industries."},
+        {"domain": "example.com", "content": "A boutique law firm specializing in corporate mergers and acquisitions."}
+      ]'
 ```
 
 ### `GET /health`
