@@ -1,0 +1,141 @@
+=== FULL DATASET AUDIT (4739 rows, master_taxonomy_unique.csv) ===
+
+== 1. Sports/fitness/leisure rows by sector ==
+     207  Transportation & Logistics
+     159  Hospitality
+      57  Manufacturing & Industrials
+      27  Consumer Goods & Services
+      26  Public Sector & Government
+      15  Education
+      11  Retail
+       7  Healthcare
+       6  Media, Publishing & Entertainment
+       4  Construction & Materials
+       3  Automotive
+       3  Pharmaceuticals & Biotechnology
+       3  Professional Services
+       2  Agriculture & Farming
+       2  Information Technology
+       1  Real Estate
+
+== 2. sub_industry vs sic_description: LOW semantic similarity (likely wrong SIC) ==
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 11985.79it/s]
+    -0.028  'Legionella Control'                                    | 'Technical testing and analysis'
+    -0.020  'IVF'                                                   | 'Specialists medical practice activities'
+    0.008  'Transformation'                                        | 'Management consultancy activities other than financial '
+    0.016  'Low Income Housing Tax Credits'                        | 'Regulation of and contribution to more efficient operat'
+    0.020  'LPG Conversions'                                       | 'Maintenance and repair of motor vehicles'
+    0.022  'Walking Group'                                         | 'Other manufacturing n.e.c.'
+    0.023  'Time Critical'                                         | 'Unlicensed carriers'
+    0.025  'Fly Screens'                                           | 'Other manufacturing n.e.c.'
+    0.029  'Collector Car Valuation'                               | 'Other activities auxiliary to insurance and pension fun'
+    0.029  'Requirements Setting'                                  | 'Management consultancy activities other than financial '
+    0.034  'Numerical Weather Prediction'                          | 'Environmental consulting activities'
+    0.036  'TV Licensing'                                          | 'General public administration activities'
+    0.036  'Umbrellas & Walking Sticks'                            | 'Other manufacturing n.e.c.'
+    0.038  'Biologistic Solutions'                                 | 'Space transport'
+    0.043  'Key Cutting'                                           | 'Repair of personal and household goods n.e.c.'
+    0.049  'Stem Cell Fat Transfer'                                | 'Specialists medical practice activities'
+    0.053  'Laser Eye Treatment'                                   | 'Other human health activities'
+    0.053  'Precision & Specialized Engineering'                   | 'Fire service activities'
+    0.058  'Transport Compliance'                                  | 'Management consultancy activities other than financial '
+    0.061  'Performance Analysis'                                  | 'Management consultancy activities other than financial '
+    0.063  'Aukcje samochodowe / import pojazdów'                  | 'Non-specialised wholesale trade'
+    0.065  'Food Contracts'                                        | 'Other business support service activities n.e.c.'
+    0.065  'HGV Drivers'                                           | 'Freight transport by road'
+    0.066  'Responsive Web Design'                                 | 'Other information technology service activities'
+    0.070  'Share and Business Valuation'                          | 'Other professional, scientific and technical activities'
+    0.071  'Coach Hire'                                            | 'Other passenger land transport'
+    0.071  'Flowers & Shrubs - Artificial'                         | 'Non-specialised wholesale trade'
+    0.072  'Radiator Covers'                                       | 'Manufacture of other furniture'
+    0.073  'Maps, Charts & Globes'                                 | 'Retail sale of books in specialised stores'
+    0.075  'Condensation Control'                                  | 'Other construction installation'
+    0.076  'Auctioneering and Valuation'                           | 'Other business support service activities n.e.c.'
+    0.077  'Auctioneering & Asset Valuation'                       | 'Other business support service activities n.e.c.'
+    0.080  'Advice'                                                | 'Management consultancy activities other than financial '
+    0.084  'Motor Factors'                                         | 'Wholesale trade of motor vehicle parts and accessories'
+    0.084  'NFC'                                                   | 'Other information technology service activities'
+    0.084  'Wheel Clamping'                                        | 'Private security activities'
+    0.085  'Fixed Price Fix'                                       | 'Other business support service activities n.e.c.'
+    0.085  'Whisky Auction'                                        | 'Web portals'
+    0.087  'Gut Microbiome'                                        | 'Research and experimental development on biotechnology'
+    0.087  'Antique Appraisals and Valuations'                     | 'Other professional, scientific and technical activities'
+    0.087  'Probate Valuations'                                    | 'Other professional, scientific and technical activities'
+    0.089  'Material Sourcing'                                     | 'Management consultancy activities other than financial '
+    0.090  'Valuer Panel Management'                               | 'Other professional, scientific and technical activities'
+    0.090  'Antique Valuation and Sales'                           | 'Other professional, scientific and technical activities'
+    0.091  'Grab Hire'                                             | 'Collection of non-hazardous waste'
+    0.091  'Flurries'                                              | 'Manufacture of ice cream'
+    0.092  'Refractory Materials & Supplies'                       | 'Non-specialised wholesale trade'
+    0.092  'Probate & Chattel Valuations'                          | 'Other professional, scientific and technical activities'
+    0.093  'Sash Window'                                           | 'Other specialised construction activities n.e.c.'
+    0.093  'Intangible Asset Valuation'                            | 'Other professional, scientific and technical activities'
+    0.093  'Gift'                                                  | 'Retail sale of games and toys in specialised stores'
+    0.094  'Asset Valuation / Insurance Valuations'                | 'Other professional, scientific and technical activities'
+    0.094  'Data Shredding'                                        | 'Other business support service activities n.e.c.'
+    0.095  'RFID Microchip Identification'                         | 'Other information technology service activities'
+    0.095  'Cold Chain Monitoring'                                 | 'Other information technology service activities'
+    0.095  'Share Valuation'                                       | 'Financial intermediation not elsewhere classified'
+    0.098  'Purchasing'                                            | 'Management consultancy activities other than financial '
+    0.098  'Abortion Advice'                                       | 'Other human health activities'
+    0.098  'Online Supplier Assessments'                           | 'Management consultancy activities other than financial '
+    0.099  'Hydrocolloids Gums'                                    | 'Manufacture of other chemical products n.e.c.'
+   (2258 rows below 0.45, showing first 60)
+
+== 3. Sector not in canonical 20-sector vocabulary ==
+
+== 4. Same sub_industry name in multiple sectors ==
+    'aerospace & defense'                                   -> ['Manufacturing & Industrials', 'Transportation & Logistics']
+    'agricultural products'                                 -> ['Agriculture & Farming', 'Consumer Goods & Services']
+    'agricultural technology'                               -> ['Agriculture & Farming', 'Manufacturing & Industrials']
+    'apparel'                                               -> ['Consumer Goods & Services', 'Manufacturing & Industrials', 'Retail']
+    'architectural engineering'                             -> ['Construction & Materials', 'Professional Services']
+    'art & craft'                                           -> ['Consumer Goods & Services', 'Media, Publishing & Entertainment']
+    'automobiles'                                           -> ['Automotive', 'Retail']
+    'beverage manufacturing'                                -> ['Consumer Goods & Services', 'Manufacturing & Industrials']
+    'building materials & products'                         -> ['Construction & Materials', 'Manufacturing & Industrials']
+    'chemical products & chemicals'                         -> ['Construction & Materials', 'Manufacturing & Industrials']
+    'communication services & equipment'                    -> ['Manufacturing & Industrials', 'Telecommunications']
+    'construction & engineering'                            -> ['Construction & Materials', 'Manufacturing & Industrials']
+    'consulting services'                                   -> ['Pharmaceuticals & Biotechnology', 'Professional Services']
+    'digital services'                                      -> ['Information Technology', 'Marketing & Advertising']
+    'engineering services'                                  -> ['Manufacturing & Industrials', 'Professional Services']
+    'environmental engineering & services'                  -> ['Manufacturing & Industrials', 'Professional Services', 'Utilities & Energy']
+    'equipment rental'                                      -> ['Consumer Goods & Services', 'Manufacturing & Industrials']
+    'facilities management'                                 -> ['Professional Services', 'Real Estate']
+    'food & beverage industry'                              -> ['Consumer Goods & Services', 'Manufacturing & Industrials']
+    'food delivery & service'                               -> ['Consumer Goods & Services', 'Hospitality']
+    'food retail'                                           -> ['Consumer Goods & Services', 'Retail']
+    'furniture'                                             -> ['Consumer Goods & Services', 'Manufacturing & Industrials', 'Retail']
+    'gifts & stationery'                                    -> ['Manufacturing & Industrials', 'Retail']
+    'industrial equipment & supplies'                       -> ['Manufacturing & Industrials', 'Retail']
+    'jewelry'                                               -> ['Consumer Goods & Services', 'Retail']
+    'leisure products'                                      -> ['Consumer Goods & Services', 'Manufacturing & Industrials', 'Retail']
+    'logistics & transportation'                            -> ['Manufacturing & Industrials', 'Transportation & Logistics']
+    'manufacturing & industrials'                           -> ['Information Technology', 'Manufacturing & Industrials']
+    'marine engineering'                                    -> ['Manufacturing & Industrials', 'Retail']
+    'materials & metals'                                    -> ['Construction & Materials', 'Manufacturing & Industrials']
+    'media & entertainment'                                 -> ['Information Technology', 'Media, Publishing & Entertainment']
+    'moving & removal services'                             -> ['Consumer Goods & Services', 'Transportation & Logistics']
+    'music equipment'                                       -> ['Consumer Goods & Services', 'Manufacturing & Industrials']
+    'personal care & services'                              -> ['Consumer Goods & Services', 'Manufacturing & Industrials', 'Retail']
+    'pharmaceuticals & biotechnology'                       -> ['Healthcare', 'Manufacturing & Industrials', 'Pharmaceuticals & Biotechnology', 'Retail']
+    'product development & quality control'                 -> ['Manufacturing & Industrials', 'Professional Services']
+    'renewable energy'                                      -> ['Manufacturing & Industrials', 'Utilities & Energy']
+    'research & development services'                       -> ['Manufacturing & Industrials', 'Pharmaceuticals & Biotechnology', 'Professional Services']
+    'safety engineering'                                    -> ['Manufacturing & Industrials', 'Professional Services']
+    'sales & marketing'                                     -> ['Marketing & Advertising', 'Professional Services']
+    'security services & equipment'                         -> ['Manufacturing & Industrials', 'Professional Services']
+    'signage'                                               -> ['Manufacturing & Industrials', 'Marketing & Advertising']
+    'specialized consumer services'                         -> ['Construction & Materials', 'Consumer Goods & Services', 'Pharmaceuticals & Biotechnology', 'Retail']
+    'sporting goods'                                        -> ['Consumer Goods & Services', 'Manufacturing & Industrials', 'Retail']
+    'technology hardware & peripherals'                     -> ['Information Technology', 'Manufacturing & Industrials']
+    'telecommunications'                                    -> ['Information Technology', 'Telecommunications']
+    'textiles, apparel & luxury goods'                      -> ['Consumer Goods & Services', 'Manufacturing & Industrials', 'Retail']
+    'tobacco'                                               -> ['Consumer Goods & Services', 'Manufacturing & Industrials']
+    'toys & games'                                          -> ['Consumer Goods & Services', 'Retail']
+    'traffic engineering'                                   -> ['Manufacturing & Industrials', 'Transportation & Logistics']
+    'travel & leisure'                                      -> ['Hospitality', 'Media, Publishing & Entertainment']
+    'wholesale trade'                                       -> ['Consumer Goods & Services', 'Manufacturing & Industrials', 'Retail']
+
+== 5. Known-bad sector assignments (grep-based spot check) ==

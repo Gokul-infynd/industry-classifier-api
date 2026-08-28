@@ -64,6 +64,17 @@ POS_CODE_MAP = {
     'NOUN': 'N', 'PROPN': 'P', 'ADJ': 'J', 'ADP': 'A',
     'VERB': 'V', 'NUM': 'U', 'ADV': 'D',
 }
+# Single tokens that are generic institution/brand-suffix words. When spaCy
+# tags one of these alone as an ORG/PRODUCT entity it's a brand-tail artifact,
+# not a name -- see KeywordExtractor._ner_candidates.
+_GENERIC_INSTITUTION_TOKENS = {
+    "academy", "school", "college", "university", "institute", "institution",
+    "club", "centre", "center", "group", "company", "corporation", "corp",
+    "foundation", "association", "society", "organisation", "organization",
+    "ministry", "department", "agency", "authority", "office", "services",
+    "solutions", "systems", "llc", "ltd", "inc", "gmbh", "plc",
+    "council", "commission", "committee", "trust", "charity", "community",
+}
 _UNIT_HINT_RE = re.compile(
     r'^(mw|gw|kw|kg|km|mi|ft|sqft|hr|hrs|hour|hours|day|days|year|years|'
     r'employees|percent|users|customers|k|m|b|bn|mn|million|billion)$', re.IGNORECASE
@@ -167,6 +178,18 @@ class KeywordExtractor:
             r'cookie\s+settings', r'all\s+rights\s+reserved', r'start\s+free\s+trial',
             r'get\s+a\s+demo', r'log\s+in', r'sign\s+up',
             r'facebook\s+twitter\s+linkedin\s+youtube', r'lorem\s+ipsum',
+            # Consent-banner / cookie-gate boilerplate (very common in scraped
+            # pages; "Reject" / "Manage settings" / "Accept cookies" are not
+            # classification signals, and "Privacy | Cookies" is a nav footer).
+            r'privacy\s*\|\s*cookies', r'cookie\s+policy',
+            r'(accept|reject|manage)\s+cookies?', r'manage\s+settings',
+            r'our\s+site\s+uses\s+cookies', r'we\s+use\s+cookies',
+            # Web-agency credit lines ("Website Design, Development and
+            # Hosting by Selvam" describes the *agency*, not the business).
+            r'website\s+design[^.]{0,80}?by\s+[A-Za-z][a-zA-Z\'’ -]{1,40}',
+            r'(designed|developed|powered)\s+by\s+[A-Za-z][a-zA-Z\'’ -]{1,40}',
+            # Social/feed widgets.
+            r'free\s+instagram\s+feed\s+widget', r'instagram\s+feed',
         ]
         self.stop_words = set(self.nlp.Defaults.stop_words) | {
             'link', 'slot', 'description', 'button', 'menu', 'header', 'footer',
@@ -214,6 +237,16 @@ class KeywordExtractor:
         out = []
         for ent in sorted(doc.ents, key=lambda e: e.start):
             if ent.label_ not in target_ents:
+                continue
+            # A single-token ORG/PRODUCT that is a generic institution word
+            # ("Academy", "School", "Club", "Group", "Centre"...) is almost
+            # always the truncated tail of a brand that the small model split
+            # off and tagged alone -- not a real organization name. It must not
+            # carry the full 1.20 NER weight: e.g. "Unity Martial Arts Academy"
+            # repeatedly yields a bare 'Academy' ORG that would outrank the
+            # genuine 'martial arts' phrase. Reject it here; the single-token
+            # tiers still pick the word up at a much lower weight.
+            if (ent.end - ent.start) == 1 and ent.text.strip().lower() in _GENERIC_INSTITUTION_TOKENS:
                 continue
             # A legitimate entity is rarely long and never contains a finite
             # verb -- catches the small model mistagging a whole clause as one entity.
@@ -329,6 +362,26 @@ class KeywordExtractor:
         return 1.0
 
     def extract(self, text: str, top_k: int = TOP_K_KEYWORDS, domain: Optional[str] = None) -> List[Tuple[str, float]]:
+        """Public interface: ranked list of (phrase, normalized_weight) tuples.
+
+        Kept as the narrow contract between Stage 1 and Stage 2 (and used by
+        the offline benchmark scripts); the richer per-keyword metadata lives
+        in extract_full() for debug output.
+        """
+        return [(c["phrase"], c["final_score"]) for c in self.extract_full(text, top_k, domain)]
+
+    def extract_full(self, text: str, top_k: int = TOP_K_KEYWORDS, domain: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Same ranking as extract(), but returns the full per-keyword record
+        (phrase, structural weight, in-document frequency, taxonomy prior
+        boost, normalized final weight) for analysis/debug endpoints.
+
+        Brand handling: a caller-supplied domain is only trusted when it looks
+        like a real domain (contains a dot + TLD). Junk values like "string"
+        or "example" -- often placeholder payloads -- must not silently
+        disable brand auto-detection, so they fall back to it.
+        """
+        if domain and not re.search(r'\.[a-z]{2,}$', domain.strip(), re.IGNORECASE):
+            domain = None  # junk domain: fall back to auto-detection
         # If the caller supplies the domain, it's ground truth -- derive brand
         # tokens directly from it rather than guessing from the content.
         # Otherwise fall back to auto-detecting a self-referenced domain
@@ -390,7 +443,7 @@ class KeywordExtractor:
             c["final_score"] = round(c["final_score"] / max_final, 4)
 
         scored.sort(key=lambda c: c["final_score"], reverse=True)
-        return [(c["phrase"], c["final_score"]) for c in scored[:top_k]]
+        return scored[:top_k]
 
 
 # =============================================================================
@@ -457,6 +510,8 @@ class TaxonomyVectorService:
                 records.append({
                     "embed_text": embed_text, "sub_industry": sub, "industry": ind,
                     "sector": sec, "curated": bool(sic_desc),
+                    "sic_code": (row.get('sic_code') or '').strip(),
+                    "sic_description": sic_desc,
                 })
 
         print(f"Indexing {len(records)} taxonomy rows into '{QDRANT_COLLECTION}'...")
@@ -470,6 +525,7 @@ class TaxonomyVectorService:
                     payload={
                         "sub_industry": r["sub_industry"], "industry": r["industry"],
                         "sector": r["sector"], "curated": r["curated"],
+                        "sic_code": r["sic_code"], "sic_description": r["sic_description"],
                     },
                 )
                 for r, v in zip(batch, vectors)
@@ -490,8 +546,22 @@ class TaxonomyVectorService:
     # (0.5/0.42). See scripts/optimize_hyperparams.py.
     NON_CURATED_DISCOUNT = 0.46
     MIN_MATCH_SCORE = 0.49
+    # Near-tie sector resolution: when the top-2 sub_industries land within
+    # this relative margin of each other, the #1 slot alone is not a reliable
+    # sector signal (seen in practice: 'Conference Centers' 0.6194 vs
+    # 'Concierge Services' 0.6193 on the same hotel page -- a coin flip).
+    # Instead of trusting #1 blindly, count sector support among the top-K
+    # scored rows and let a strict majority sector break the tie.
+    SECTOR_TIE_MARGIN = 0.10   # relative margin (0.10 = 10%) below which a tie-break applies
+    SECTOR_TIE_TOP_N = 5       # how many top rows vote on the sector
+    # Above this relative margin the #1 row is trusted outright.
+    CONFIDENT_MARGIN = 0.25    # margin >= 25% => "confident"
+    AMBIGUOUS_MARGIN = 0.05    # margin < 5% => explicitly flagged "ambiguous"
+    DETAILS_TOP_MATCHES = 8    # how many scored rows to expose in details
+    DETAILS_HITS_PER_KEYWORD = 5  # how many Qdrant hits to expose per keyword
 
-    def classify(self, keyword_scores: List[Tuple[str, float]], top_k: int = TOP_K_VECTOR_MATCHES) -> Dict[str, str]:
+    def classify(self, keyword_scores: List[Tuple[str, float]], top_k: int = TOP_K_VECTOR_MATCHES,
+                 include_details: bool = False) -> Dict[str, Any]:
         """
         Embeds each ranked keyword, queries the taxonomy collection, and
         aggregates per sub_industry across all keywords. The single
@@ -542,20 +612,38 @@ class TaxonomyVectorService:
            still picked the wrong row, adding the floor fixed it with a
            comfortable margin.
 
+        4. Near-tie sector resolution. The raw aggregation trusts the #1
+           sub_industry outright, which is right when it wins by a clear
+           margin but a coin flip when it doesn't -- e.g. a hotel page whose
+           'conference facilities' keyword edges out 'concierge service' by
+           0.0001, dragging the sector from Hospitality to Professional
+           Services. When the top-2 margin is <= SECTOR_TIE_MARGIN, the
+           top-SECTOR_TIE_TOP_N scored rows vote by sector and a strict
+           majority sector picks the winner (its highest-scoring row). A
+           split vote (no strict majority) leaves the #1 row in charge.
+
         Final aggregation groups by sub_industry alone (not the full
         sub_industry/industry/sector triple) so per-keyword dedup actually
         consolidates across keywords too; the winning sub_industry reports
         the industry/sector from whichever underlying point scored highest
         for it.
+
+        When include_details=True the returned dict additionally carries
+        'confidence' / 'ambiguous' / 'resolution' / 'winner_margin' and a
+        full 'details' block (keywords used, per-keyword Qdrant hits with
+        cosine/distance, top scored rows, sector totals) for debugging.
         """
         if not keyword_scores:
-            return {"sector": "Unknown", "industry": "Unknown", "sub_industry": "Unknown"}
+            return {"sector": "Unknown", "industry": "Unknown", "sub_industry": "Unknown",
+                    "confidence": 0.0, "ambiguous": True, "resolution": "no_keywords",
+                    "winner_margin": 0.0}
 
         keywords = [kw for kw, _ in keyword_scores]
         vectors = self.model.encode(keywords).tolist()
 
         sub_scores: Dict[str, float] = {}
         sub_best_point: Dict[str, Dict[str, Any]] = {}  # sub_industry -> payload of its best-scoring hit seen so far
+        keyword_hits_detail = []  # per-keyword top hits, for debug output
 
         for (_, weight), vector in zip(keyword_scores, vectors):
             hits = self.qdrant.query_points(collection_name=QDRANT_COLLECTION, query=vector, limit=top_k).points
@@ -571,6 +659,23 @@ class TaxonomyVectorService:
                 seen_subs.add(sub)
                 deduped_hits.append(hit)
 
+            if include_details:
+                keyword_hits_detail.append({
+                    "phrase": keywords[len(keyword_hits_detail)],
+                    "weight": weight,
+                    "hits": [
+                        {
+                            "sub_industry": h.payload.get("sub_industry", ""),
+                            "industry": h.payload.get("industry", ""),
+                            "sector": h.payload.get("sector", ""),
+                            "cosine": round(h.score, 4),
+                            "distance": round(1.0 - h.score, 4),  # Qdrant cosine distance
+                            "curated": h.payload.get("curated", True),
+                        }
+                        for h in deduped_hits[: self.DETAILS_HITS_PER_KEYWORD]
+                    ],
+                })
+
             for rank, hit in enumerate(deduped_hits, start=1):
                 sub = hit.payload.get("sub_industry", "")
                 discount = 1.0 if hit.payload.get("curated", True) else self.NON_CURATED_DISCOUNT
@@ -580,15 +685,76 @@ class TaxonomyVectorService:
                     sub_best_point[sub] = {**hit.payload, "_score": hit.score}
 
         if not sub_scores:
-            return {"sector": "Unknown", "industry": "Unknown", "sub_industry": "Unknown"}
+            return {"sector": "Unknown", "industry": "Unknown", "sub_industry": "Unknown",
+                    "confidence": 0.0, "ambiguous": True, "resolution": "no_matches",
+                    "winner_margin": 0.0}
 
-        best_sub = max(sub_scores.items(), key=lambda kv: kv[1])[0]
+        ranked = sorted(sub_scores.items(), key=lambda kv: kv[1], reverse=True)
+        best_sub, best_score = ranked[0]
+        second_score = ranked[1][1] if len(ranked) > 1 else 0.0
+        winner_margin = (best_score - second_score) / best_score if best_score > 0 else 0.0
+
+        resolution = "top1"
+        if len(ranked) >= 2 and winner_margin <= self.SECTOR_TIE_MARGIN:
+            top_n = ranked[: self.SECTOR_TIE_TOP_N]
+            sector_votes: Dict[str, int] = {}
+            for sub, _ in top_n:
+                sec = sub_best_point[sub].get("sector") or "Unknown"
+                sector_votes[sec] = sector_votes.get(sec, 0) + 1
+            winning_sector, votes = max(sector_votes.items(), key=lambda kv: kv[1])
+            if votes > len(top_n) // 2:  # strict majority only -- a split vote leaves #1 alone
+                winner_sec = sub_best_point[best_sub].get("sector") or "Unknown"
+                if winning_sector != winner_sec:
+                    # Pick the highest-scoring row within the majority sector.
+                    for sub, _ in top_n:
+                        if (sub_best_point[sub].get("sector") or "Unknown") == winning_sector:
+                            best_sub = sub
+                            break
+                    resolution = f"sector_majority:{winning_sector}"
+
         best_payload = sub_best_point[best_sub]
-        return {
+        confidence = min(1.0, max(0.0, winner_margin / self.CONFIDENT_MARGIN))
+        result: Dict[str, Any] = {
             "sector": best_payload.get("sector") or "Unknown",
             "industry": best_payload.get("industry") or "Unknown",
             "sub_industry": best_sub or "Unknown",
+            "confidence": round(confidence, 3),
+            "ambiguous": winner_margin < self.AMBIGUOUS_MARGIN,
+            "resolution": resolution,
+            "winner_margin": round(winner_margin, 4),
         }
+
+        if include_details:
+            max_score = best_score or 1.0
+            sector_totals: Dict[str, float] = {}
+            for sub, sc in ranked:
+                sec = sub_best_point[sub].get("sector") or "Unknown"
+                sector_totals[sec] = sector_totals.get(sec, 0.0) + sc
+            result["details"] = {
+                "keywords": [
+                    {"phrase": kw, "weight": round(w, 4)}
+                    for kw, w in keyword_scores[: self.DETAILS_TOP_MATCHES * 3]
+                ],
+                "top_matches": [
+                    {
+                        "sub_industry": sub,
+                        "industry": sub_best_point[sub].get("industry") or "Unknown",
+                        "sector": sub_best_point[sub].get("sector") or "Unknown",
+                        "score": round(sc, 4),
+                        "score_percent": round(100.0 * sc / max_score, 2),
+                        "curated": sub_best_point[sub].get("curated", True),
+                        "sic_code": sub_best_point[sub].get("sic_code", ""),
+                        "sic_description": sub_best_point[sub].get("sic_description", ""),
+                    }
+                    for sub, sc in ranked[: self.DETAILS_TOP_MATCHES]
+                ],
+                "sector_totals": {sec: round(sc, 4) for sec, sc in
+                                  sorted(sector_totals.items(), key=lambda kv: kv[1], reverse=True)},
+                "keyword_hits": keyword_hits_detail,
+                "n_keywords": len(keyword_scores),
+                "n_scored_rows": len(ranked),
+            }
+        return result
 
 
 # =============================================================================
@@ -614,14 +780,66 @@ class ClassifyRequest(BaseModel):
     content: str
     # Optional. When supplied, it's treated as ground truth for the site's own
     # brand/self-reference tokens (see brand_tokens_from_domain) instead of
-    # guessing them from the content.
+    # guessing them from the content. Junk values like "string" are ignored.
     domain: Optional[str] = None
+    # The analysis payload (keywords used, per-keyword hits with cosine/
+    # distance, top scored rows, sector totals) is returned BY DEFAULT in
+    # both /classify and /classify/bulk. Set false to get the lean
+    # triple-only response (smaller payloads for high-volume callers).
+    include_details: bool = True
+
+
+class ClassificationHit(BaseModel):
+    sub_industry: str
+    industry: str
+    sector: str
+    cosine: float
+    distance: float
+    curated: bool
+
+
+class ClassificationKeyword(BaseModel):
+    phrase: str
+    weight: float
+    hits: List[ClassificationHit]
+
+
+class ClassificationMatch(BaseModel):
+    sub_industry: str
+    industry: str
+    sector: str
+    score: float
+    score_percent: float
+    curated: bool
+    sic_code: str
+    sic_description: str
+
+
+class ClassificationDetails(BaseModel):
+    keywords: List[Dict[str, Any]]  # [{phrase, weight}] as ranked by Stage 1
+    top_matches: List[ClassificationMatch]
+    sector_totals: Dict[str, float]
+    keyword_hits: List[ClassificationKeyword]
+    n_keywords: int
+    n_scored_rows: int
 
 
 class ClassificationResponse(BaseModel):
     sector: str
     industry: str
     sub_industry: str
+    # 0..1 -- how far the winner's margin is from the confident threshold.
+    confidence: float = 0.0
+    # True when the top-2 margin is tiny: the answer is a near coin flip and
+    # should be treated as provisional (or resolved by sector majority).
+    ambiguous: bool = True
+    # How the winner was decided: "top1" or "sector_majority:<sector>".
+    resolution: str = "top1"
+    # Relative margin between #1 and #2 (0 = exact tie).
+    winner_margin: float = 0.0
+    # Analysis/debug payload (keywords, hits, top matches, sector totals).
+    # Present by default; null only when the request set include_details=false.
+    details: Optional[ClassificationDetails] = None
 
 
 class BulkClassifyItem(BaseModel):
@@ -629,6 +847,9 @@ class BulkClassifyItem(BaseModel):
     # the whole batch -- it's instead reported per-item as an error below.
     domain: Optional[str] = None
     content: Optional[str] = None
+    # Analysis payload is on by default here too (same semantics as
+    # ClassifyRequest.include_details); set false for lean per-item output.
+    include_details: bool = True
 
 
 class BulkClassificationResult(BaseModel):
@@ -636,6 +857,11 @@ class BulkClassificationResult(BaseModel):
     sector: str
     industry: str
     sub_industry: str
+    confidence: float = 0.0
+    ambiguous: bool = True
+    resolution: str = "top1"
+    winner_margin: float = 0.0
+    details: Optional[ClassificationDetails] = None
     error: Optional[str] = None
 
 
@@ -644,21 +870,28 @@ def health() -> Dict[str, str]:
     return {"status": "ok"}
 
 
+def _run_classification(content: str, domain: Optional[str], include_details: bool) -> Dict[str, Any]:
+    """Shared single path for /classify and /classify/bulk: extract keywords,
+    match against the taxonomy, return the prediction dict."""
+    keyword_scores = extractor.extract(content, top_k=TOP_K_KEYWORDS, domain=domain)
+    return vector_service.classify(keyword_scores, top_k=TOP_K_VECTOR_MATCHES,
+                                   include_details=include_details)
+
+
 @app.post("/classify", response_model=ClassificationResponse)
-async def classify(payload: ClassifyRequest) -> ClassificationResponse:
+def classify(payload: ClassifyRequest) -> ClassificationResponse:
     """Pass the paragraph of text to classify in the "content" field.
-    Optionally pass "domain" for authoritative brand-token exclusion."""
+    Optionally pass "domain" for authoritative brand-token exclusion, and
+    "include_details": true for the debug/analysis payload."""
     content = (payload.content or "").strip()
     if not content:
         raise HTTPException(status_code=400, detail="'content' must be non-empty text.")
 
-    keyword_scores = extractor.extract(content, top_k=TOP_K_KEYWORDS, domain=payload.domain)
-    prediction = vector_service.classify(keyword_scores, top_k=TOP_K_VECTOR_MATCHES)
-    return ClassificationResponse(**prediction)
+    return ClassificationResponse(**_run_classification(content, payload.domain, payload.include_details))
 
 
 @app.post("/classify/bulk", response_model=List[BulkClassificationResult])
-async def classify_bulk(payload: List[BulkClassifyItem]) -> List[BulkClassificationResult]:
+def classify_bulk(payload: List[BulkClassifyItem]) -> List[BulkClassificationResult]:
     """
     Same as /classify, for a batch: pass a JSON array of {"domain": "...",
     "content": "..."} objects. "domain" is optional per item but recommended
@@ -677,8 +910,7 @@ async def classify_bulk(payload: List[BulkClassifyItem]) -> List[BulkClassificat
             ))
             continue
 
-        keyword_scores = extractor.extract(content, top_k=TOP_K_KEYWORDS, domain=item.domain)
-        prediction = vector_service.classify(keyword_scores, top_k=TOP_K_VECTOR_MATCHES)
+        prediction = _run_classification(content, item.domain, item.include_details)
         results.append(BulkClassificationResult(domain=item.domain, **prediction))
 
     return results

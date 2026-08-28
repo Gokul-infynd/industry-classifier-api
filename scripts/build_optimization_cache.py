@@ -51,7 +51,7 @@ GROUND_TRUTH = {
     "Freight Logistics": "Transportation & Logistics",
     "Agriculture Farming": "Agriculture & Farming",
     "Media Publishing": "Media, Publishing & Entertainment",
-    "Fitness Gym": "Hospitality",
+    "Fitness Gym": "Healthcare",  # was "Hospitality" -- wrong label; gyms live under Healthcare after the dataset cleanup
     "Insurance Provider": "Financial Services",
     "Commercial Real Estate": "Real Estate",
     "Veterinary Clinic": "Healthcare",

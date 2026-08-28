@@ -1,0 +1,244 @@
+action,sub_industry,industry,sector,reason
+DROP,Super Seeds,Agricultural Equipment,Agriculture & Farming,junk/company name (exact match)
+DROP,Grange,Agriculture,Agriculture & Farming,junk/company name (exact match)
+DROP,Town End Farm,Agriculture,Agriculture & Farming,junk/company name (exact match)
+DROP,Purebred Andalusian Breeding,Animal Breeding,Agriculture & Farming,junk/company name (exact match)
+DROP,Véhicules Neufs,Automobiles,Automotive,junk/company name (exact match)
+DROP,Vehicules Neufs,Automobiles,Automotive,junk/company name (exact match)
+DROP,Insumos Medicos Veterinarios,Veterinary Services & Supplies,Healthcare,junk/company name (exact match)
+DROP,Insumos Veterinarios,Veterinary Services & Supplies,Healthcare,junk/company name (exact match)
+DROP,RPS Enviro Engineers,Environmental Engineering & Services,Manufacturing & Industrials,junk/company name (exact match)
+DROP,Route Negotiability Studies,Traffic Engineering,Manufacturing & Industrials,junk/company name (exact match)
+DROP,Mansion,Property Rental & Real Estate Services,Real Estate,junk/company name (exact match)
+DROP,Plean Industrial Estate,Property Rental & Real Estate Services,Real Estate,junk/company name (exact match)
+DROP,Pallex Overnight Pallet Distribution,Logistics & Transportation,Transportation & Logistics,junk/company name (exact match)
+DROP,Riley System Transportation,Logistics & Transportation,Transportation & Logistics,junk/company name (exact match)
+DROP,Tracking For Magnums,Logistics & Transportation,Transportation & Logistics,junk/company name (exact match)
+DROP,Fine Stringed Instruments,Auction House / Fine Musical Instruments,,empty sector
+DROP,Art & Wine Auctions,Auctions,,empty sector
+DROP,Garden Statuary and Natural History Auctions,Auctions,,empty sector
+DROP,Musical Instrument Auctions,Auctions,,empty sector
+DROP,Car Dealer Auction Software / SaaS,Automotive,,empty sector
+DROP,Online Used Car Marketplace,Automotive,,empty sector
+DROP,Donkey Breeding and Welfare,Charity / Animal Welfare,Agriculture & Farming,junk/company name (exact match)
+DROP,Fuel Cells and Electrolysers,Clean Energy,,empty sector
+DROP,Authentication and Grading,Collectibles,,empty sector
+DROP,Escape Rooms,Entertainment,,empty sector
+DROP,PEM Electrolysers,Green Hydrogen / Electrolysers,,empty sector
+DROP,Housing Law,Legal,,empty sector
+DROP,"Consumer Media, Property Information, Events & Exhibitions, Venture Capital",Media,,empty sector
+DROP,Hospitality News and Intelligence,Media,,empty sector
+DROP,"Broadcasting, Broadband, Entertainment",Media and Technology,,empty sector
+DROP,Local Community / Parenting,Media & Community,,empty sector
+DROP,Employee Ownership,Membership Association,,empty sector
+DROP,Leisure & Lifestyle Membership,Membership / Discounts,,empty sector
+DROP,Family Business Advocacy,Membership Organisation,,empty sector
+DROP,Economic Policy Campaigning,Non-profit / Advocacy,,empty sector
+DROP,"Water, Sanitation and Hygiene (WASH)",Nonprofit / NGO,,empty sector
+DROP,Railway Enthusiast Club,Railway / Membership Club,,empty sector
+DROP,Ethnicity and Nationalism Studies,Research / Academia,,empty sector
+DROP,Trade Policy Research,Research / Think Tank,,empty sector
+DROP,Rent-to-own / Hire Purchase Consumer Goods,Retail,,empty sector
+DROP,Astronomy and Geophysics,Scientific Society / Learned Society,,empty sector
+DROP,Boxing / Combat Sports Regulation,Sports,Healthcare,junk/company name (exact match)
+DROP,Charity Retail EPOS & Gift Aid Solutions,Technology,,empty sector
+DROP,Charity Retail & Gift Aid Software,Technology,,empty sector
+DROP,Franchising,Trade Association,,empty sector
+DROP,高等教育/师范大学,教育,Education,non-Latin script
+DROP,Clash节点订阅/机场服务,网络代理服务,,empty sector
+DROP,Tractor Enthusiast Club / Heritage,Agriculture,Agriculture & Farming,junk/company name (exact match)
+DROP,Poetry,Arts,,empty sector
+DROP,Operators of Nonresidential Buildings,Information Services,,empty sector
+GYM_MERGE,Physical Activity | Health Care Providers & Services | Healthcare,Fitness,Healthcare,gym-family near-duplicate -> canonical row
+GYM_MERGE,Country Health Clubs | Hospitality Management & Services | Hospitality,Fitness,Healthcare,gym-family near-duplicate -> canonical row
+GYM_MERGE,Exercise & Workout/Fitness Classes | Hospitality Management & Services | Hospitality,Fitness,Healthcare,gym-family near-duplicate -> canonical row
+GYM_MERGE,Fitness Training | Hospitality Management & Services | Hospitality,Fitness,Healthcare,gym-family near-duplicate -> canonical row
+GYM_MERGE,"Health Clubs, Gymnasiums & Beauty Centres | Hospitality Management & Services | Hospitality",Fitness,Healthcare,gym-family near-duplicate -> canonical row
+GYM_MERGE,Personal Trainers | Hospitality Management & Services | Hospitality,Fitness,Healthcare,gym-family near-duplicate -> canonical row
+SECTOR,Caravan & Recreational Vehicle Rental Agencies,Vehicle Rental,Vehicle Rental | Transportation & Logistics | 77120.0 | Renting and leasing of trucks and other  -> Hospitality | 55209 | Other holiday and other short-stay accom,sic_description contradicted sub_industry
+SECTOR,Walking / Rambling,Charity / Outdoor Recreation,Charity / Outdoor Recreation | Healthcare | 93130.0 | Fitness facilities -> Hospitality | 93199 | Other sports activities,sic_description contradicted sub_industry
+GYM_MERGE,Community Gym / Boxing & Martial Arts | Fitness | Hospitality,Fitness,Healthcare,gym-family near-duplicate -> canonical row
+GYM_MERGE,Gym / Bodybuilding | Fitness | Hospitality,Fitness,Healthcare,gym-family near-duplicate -> canonical row
+GYM_MERGE,Gym / Boxing | Fitness | Hospitality,Fitness,Healthcare,gym-family near-duplicate -> canonical row
+GYM_MERGE,Gym / Fitness Classes | Fitness | Hospitality,Fitness,Healthcare,gym-family near-duplicate -> canonical row
+GYM_MERGE,Gym / Health Club | Fitness | Hospitality,Fitness,Healthcare,gym-family near-duplicate -> canonical row
+GYM_MERGE,Gym / Urban Fitness | Fitness | Hospitality,Fitness,Healthcare,gym-family near-duplicate -> canonical row
+GYM_MERGE,Personal Training | Fitness | Hospitality,Fitness,Healthcare,gym-family near-duplicate -> canonical row
+SECTOR,Fitness / Yoga Studio,Health and Wellness,Hospitality -> Healthcare,fitness facility mislabelled Hospitality
+SECTOR,Chess,Sports,Sports | Information Technology | 58210.0 | Publishing of computer games -> Hospitality | 93199 | Other sports activities,sic_description contradicted sub_industry
+SECTOR,Holiday Accommodation / Caravan Rentals,Travel & Tourism,Travel & Tourism | Transportation & Logistics | 77120.0 | Renting and leasing of trucks and other  -> Hospitality | 55201 | Holiday centres and villages,sic_description contradicted sub_industry
+MERGE,Agriculture Products,Agriculture,Agriculture & Farming,"-> ('Agricultural Products', 'Agricultural Products', 'Agriculture & Farming') (near-duplicate name, cosine >= 0.95)"
+MERGE,Horticulture,Horticulture,Agriculture & Farming,"-> ('Horticulture', 'Agriculture', 'Agriculture & Farming') (near-duplicate name, cosine >= 0.95)"
+MERGE,Livestock Farming,Agriculture,Agriculture & Farming,"-> ('Livestock Production', 'Agriculture', 'Agriculture & Farming') (near-duplicate name, cosine >= 0.95)"
+MERGE,Livestock Market,Livestock Auction,Agriculture & Farming,"-> ('Livestock Markets', 'Agriculture', 'Agriculture & Farming') (near-duplicate name, cosine >= 0.95)"
+MERGE,Aquaculture,Aquaculture,Agriculture & Farming,"-> ('Aquaculture', 'Aquaculture', 'Agriculture & Farming') (near-duplicate name, cosine >= 0.95)"
+MERGE,Car Auctions,Automobiles,Automotive,"-> ('Vehicle Auctions', 'Automobiles', 'Automotive') (near-duplicate name, cosine >= 0.95)"
+MERGE,Vehicle Manufacturing,Automobiles,Automotive,"-> ('Motor Vehicle Manufacturing', 'Automobiles', 'Automotive') (near-duplicate name, cosine >= 0.95)"
+MERGE,New & Used Car Sales,Automobiles,Automotive,"-> ('New & Used Vehicle Sales', 'Automobiles', 'Automotive') (near-duplicate name, cosine >= 0.95)"
+MERGE,Seal & Joint Manufacturers,Chemical Products & Chemicals,Construction & Materials,"-> ('Joint & Seal Manufacturers', 'Chemical Products & Chemicals', 'Construction & Materials') (near-duplicate name, cosine >= 0.95)"
+MERGE,Carpenters & Joiners,Construction & Engineering,Construction & Materials,"-> ('Joiners And Carpenters', 'Construction & Engineering', 'Construction & Materials') (near-duplicate name, cosine >= 0.95)"
+MERGE,Apparel,Apparel,Consumer Goods & Services,"-> ('Apparel', 'Apparel', 'Consumer Goods & Services') (near-duplicate name, cosine >= 0.95)"
+MERGE,Consumer Goods,Consumer Goods,Consumer Goods & Services,"-> ('Consumer Goods', 'Consumer Goods', 'Consumer Goods & Services') (near-duplicate name, cosine >= 0.95)"
+MERGE,Wholesale Food,Food & Beverage Industry,Consumer Goods & Services,"-> ('Food Wholesale', 'Food & Beverage Industry', 'Consumer Goods & Services') (near-duplicate name, cosine >= 0.95)"
+MERGE,Education Services,Education Services,Education,"-> ('Educational Services', 'Education Services', 'Education') (near-duplicate name, cosine >= 0.95)"
+MERGE,Hospice and Palliative Care,Healthcare,Healthcare,"-> ('Palliative Care And Hospice Care', 'Health Care Providers & Services', 'Healthcare') (near-duplicate name, cosine >= 0.95)"
+MERGE,Gym / Fitness Classes,Fitness,Healthcare,"-> ('Gym / Fitness Classes', 'Fitness', 'Healthcare') (near-duplicate name, cosine >= 0.95)"
+MERGE,Gym / Fitness Classes,Fitness,Healthcare,"-> ('Gym / Fitness Classes', 'Fitness', 'Healthcare') (near-duplicate name, cosine >= 0.95)"
+MERGE,Gym / Fitness Classes,Fitness,Healthcare,"-> ('Gym / Fitness Classes', 'Fitness', 'Healthcare') (near-duplicate name, cosine >= 0.95)"
+MERGE,Gym / Fitness Classes,Fitness,Healthcare,"-> ('Gym / Fitness Classes', 'Fitness', 'Healthcare') (near-duplicate name, cosine >= 0.95)"
+MERGE,Gym / Fitness Classes,Fitness,Healthcare,"-> ('Gym / Fitness Classes', 'Fitness', 'Healthcare') (near-duplicate name, cosine >= 0.95)"
+MERGE,Gym / Fitness Classes,Fitness,Healthcare,"-> ('Gym / Fitness Classes', 'Fitness', 'Healthcare') (near-duplicate name, cosine >= 0.95)"
+MERGE,Gym / Fitness Classes,Fitness,Healthcare,"-> ('Gym / Fitness Classes', 'Fitness', 'Healthcare') (near-duplicate name, cosine >= 0.95)"
+MERGE,Gym / Fitness Classes,Fitness,Healthcare,"-> ('Gym / Fitness Classes', 'Fitness', 'Healthcare') (near-duplicate name, cosine >= 0.95)"
+MERGE,Gym / Fitness Classes,Fitness,Healthcare,"-> ('Gym / Fitness Classes', 'Fitness', 'Healthcare') (near-duplicate name, cosine >= 0.95)"
+MERGE,Gym / Fitness Classes,Fitness,Healthcare,"-> ('Gym / Fitness Classes', 'Fitness', 'Healthcare') (near-duplicate name, cosine >= 0.95)"
+MERGE,Gym / Fitness Classes,Fitness,Healthcare,"-> ('Gym / Fitness Classes', 'Fitness', 'Healthcare') (near-duplicate name, cosine >= 0.95)"
+MERGE,Gym / Fitness Classes,Fitness,Healthcare,"-> ('Gym / Fitness Classes', 'Fitness', 'Healthcare') (near-duplicate name, cosine >= 0.95)"
+MERGE,Catering & Contract Catering,Catering & Contract Catering,Hospitality,"-> ('Catering & Contract Catering', 'Food Delivery & Service', 'Hospitality') (near-duplicate name, cosine >= 0.95)"
+MERGE,"Pubs, Bars & Inns",Hospitality Management & Services,Hospitality,"-> ('Pubs, Bars and Inns / Beer', 'Hospitality', 'Hospitality') (near-duplicate name, cosine >= 0.95)"
+MERGE,"Pubs, Bars & Inns","Pubs, Bars & Inns",Hospitality,"-> ('Pubs, Bars and Inns / Beer', 'Hospitality', 'Hospitality') (near-duplicate name, cosine >= 0.95)"
+MERGE,Restaurant Management & Development,Hospitality Management & Services,Hospitality,"-> ('Restaurant Management & Restaurant Development', 'Hospitality Management & Services', 'Hospitality') (near-duplicate name, cosine >= 0.95)"
+MERGE,Self-Catering Accommodation,Hospitality,Hospitality,"-> ('Self Catering Accommodation', 'Hospitality Management & Services', 'Hospitality') (near-duplicate name, cosine >= 0.95)"
+MERGE,Peruvian Cuisine,"Hotels, Restaurants & Leisure",Hospitality,"-> ('Peruvian Cuisines', 'Hotels, Restaurants & Leisure', 'Hospitality') (near-duplicate name, cosine >= 0.95)"
+MERGE,Blockchain Services,Blockchain Services,Information Technology,"-> ('Blockchain Services', 'Blockchain Services', 'Information Technology') (near-duplicate name, cosine >= 0.95)"
+MERGE,Warehouse Management System,Software Development & Services,Information Technology,"-> ('Warehouse Management Systems', 'Software Development & Services', 'Information Technology') (near-duplicate name, cosine >= 0.95)"
+MERGE,Import/Export,Import/Export,Manufacturing & Industrials,"-> ('Import & Export', 'Import/Export', 'Manufacturing & Industrials') (near-duplicate name, cosine >= 0.95)"
+MERGE,Structural Engineering,Structural Engineering,Manufacturing & Industrials,"-> ('Structural Engineering', 'Structural Engineering', 'Manufacturing & Industrials') (near-duplicate name, cosine >= 0.95)"
+MERGE,Textiles Apparel & Luxury Goods,"Textiles, Apparel & Luxury Goods",Manufacturing & Industrials,"-> ('Textiles, Apparel & Luxury Goods', 'Textiles, Apparel & Luxury Goods', 'Manufacturing & Industrials') (near-duplicate name, cosine >= 0.95)"
+MERGE,Sales & Marketing,Sales & Marketing,Marketing & Advertising,"-> ('Sales & Marketing', 'Sales & Marketing', 'Marketing & Advertising') (near-duplicate name, cosine >= 0.95)"
+MERGE,Childrens Entertainers,Entertainment Services,"Media, Publishing & Entertainment","-> (""Children's Entertainers"", 'Entertainment Services', 'Media, Publishing & Entertainment') (near-duplicate name, cosine >= 0.95)"
+MERGE,Mobile Disco / DJ Services,Entertainment,"Media, Publishing & Entertainment","-> ('Mobile Disco & Dj Services', 'Entertainment Services', 'Media, Publishing & Entertainment') (near-duplicate name, cosine >= 0.95)"
+MERGE,Acoustic Engineering,Acoustic Engineering,Professional Services,"-> ('Acoustical Engineering', 'Acoustic Engineering', 'Professional Services') (near-duplicate name, cosine >= 0.95)"
+MERGE,Business Services,Business Services,Professional Services,"-> ('Business Services', 'Business Support Services', 'Professional Services') (near-duplicate name, cosine >= 0.95)"
+MERGE,Office Services,Office Services,Professional Services,"-> ('Office Services', 'Business Support Services', 'Professional Services') (near-duplicate name, cosine >= 0.95)"
+MERGE,Commercial Cleaning Services,Commercial Cleaning Services,Professional Services,"-> ('Commercial Cleaning Services', 'Commercial Cleaning Services', 'Professional Services') (near-duplicate name, cosine >= 0.95)"
+MERGE,Records Management,Records Management,Professional Services,"-> ('Records Management', 'Records Management', 'Professional Services') (near-duplicate name, cosine >= 0.95)"
+MERGE,Auctioneers & Valuers,Valuation Services,Professional Services,"-> ('Auctioneers and Valuers', 'Auctioneering', 'Professional Services') (near-duplicate name, cosine >= 0.95)"
+MERGE,Women's Organisation,Non-profit / Community Organisation,Public Sector & Government,"-> (""Women's Organization"", 'Civic & Social Organizations', 'Public Sector & Government') (near-duplicate name, cosine >= 0.95)"
+MERGE,Property Investment,Real Estate,Real Estate,"-> ('Property Investments', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Jewelry,Jewelry,Retail,"-> ('Jewelry', 'Jewelry', 'Retail') (near-duplicate name, cosine >= 0.95)"
+MERGE,Coins & Medals,Specialty Retail,Retail,"-> ('Coins and Medals', 'Auctioneers', 'Retail') (near-duplicate name, cosine >= 0.95)"
+MERGE,Aviation,Aviation,Transportation & Logistics,"-> ('Aviation', 'Aviation', 'Transportation & Logistics') (near-duplicate name, cosine >= 0.95)"
+MERGE,Fleet Management,Fleet Management,Transportation & Logistics,"-> ('Fleet Management', 'Fleet Management', 'Transportation & Logistics') (near-duplicate name, cosine >= 0.95)"
+MERGE,Commercial Energy Assessors,Energy Consulting & Services,Utilities & Energy,"-> ('Energy Assessors - Commercial', 'Energy Consulting & Services', 'Utilities & Energy') (near-duplicate name, cosine >= 0.95)"
+MERGE,Domestic Energy Assessors,Energy Consulting & Services,Utilities & Energy,"-> ('Energy Assessors - Domestic', 'Energy Consulting & Services', 'Utilities & Energy') (near-duplicate name, cosine >= 0.95)"
+MERGE,Energy Assessors-Domestic,Energy Consulting & Services,Utilities & Energy,"-> ('Energy Assessors - Domestic', 'Energy Consulting & Services', 'Utilities & Energy') (near-duplicate name, cosine >= 0.95)"
+MERGE,Property Auctions,Real Estate,Real Estate,"-> ('Real Estate / Property Auctions', 'Property Auctioneers', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Residential Lettings / Property Management,Real Estate,Real Estate,"-> ('Residential Lettings and Property Management', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Residential Lettings & Property Management,Real Estate,Real Estate,"-> ('Residential Lettings and Property Management', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Property Lettings and Management,Real Estate,Real Estate,"-> ('Residential Lettings and Property Management', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Property Management / Lettings,Real Estate,Real Estate,"-> ('Residential Lettings and Property Management', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Property Letting and Management,Real Estate,Real Estate,"-> ('Residential Lettings and Property Management', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Lettings / Property Management,Real Estate,Real Estate,"-> ('Residential Lettings and Property Management', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Residential Letting and Property Management,Real Estate,Real Estate,"-> ('Residential Lettings and Property Management', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Residential Letting & Property Management,Real Estate,Real Estate,"-> ('Residential Lettings and Property Management', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Property Lettings & Management,Real Estate,Real Estate,"-> ('Residential Lettings and Property Management', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Residential Letting Management,Property Management,Real Estate,"-> ('Residential Lettings and Property Management', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Residential Property Management / Lettings,Property Management,Real Estate,"-> ('Residential Lettings and Property Management', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Letting and Property Management,Real Estate,Real Estate,"-> ('Residential Lettings and Property Management', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Lettings and Property Management,Real Estate,Real Estate,"-> ('Residential Lettings and Property Management', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Property Management / Letting,Real Estate,Real Estate,"-> ('Residential Lettings and Property Management', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Property Management & Lettings,Real Estate,Real Estate,"-> ('Residential Lettings and Property Management', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Property Management / Residential Lettings,Real Estate,Real Estate,"-> ('Residential Lettings and Property Management', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Residential Letting and Management,Real Estate,Real Estate,"-> ('Residential Lettings and Property Management', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Residential Letting / Property Management,Real Estate,Real Estate,"-> ('Residential Lettings and Property Management', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Residential Letting,Real Estate,Real Estate,"-> ('Residential Lettings', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Private Members Club,Hospitality,Public Sector & Government,"-> (""Private Members' Club"", 'Hospitality', 'Public Sector & Government') (near-duplicate name, cosine >= 0.95)"
+MERGE,Social Club / Members Club,Hospitality,Public Sector & Government,"-> ('Members Club / Social Club', 'Hospitality', 'Public Sector & Government') (near-duplicate name, cosine >= 0.95)"
+MERGE,Property Letting / Letting Agency,Real Estate,Real Estate,"-> ('Property Lettings / Letting Agency', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Property Letting Agency,Real Estate,Real Estate,"-> ('Property Lettings / Letting Agency', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Property Letting / Lettings Agency,Real Estate,Real Estate,"-> ('Property Lettings / Letting Agency', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Property Management / Letting Agency,Real Estate,Real Estate,"-> ('Lettings Agency / Property Management', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Letting Agency / Property Management,Real Estate,Real Estate,"-> ('Lettings Agency / Property Management', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Property Management / Lettings Agency,Real Estate,Real Estate,"-> ('Lettings Agency / Property Management', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Fine Art & Antiques Auctions,Auctioneering,"Media, Publishing & Entertainment","-> ('Fine Art, Antiques and Collectables Auctions', 'Auctioneering', 'Media, Publishing & Entertainment') (near-duplicate name, cosine >= 0.95)"
+MERGE,"Fine Art, Antiques and Collecting Auctions",Auctioneers / Fine Art & Antiques,"Media, Publishing & Entertainment","-> ('Fine Art, Antiques and Collectables Auctions', 'Auctioneering', 'Media, Publishing & Entertainment') (near-duplicate name, cosine >= 0.95)"
+MERGE,Fine Art and Antiques Auctions,Auctioneers & Valuers,"Media, Publishing & Entertainment","-> ('Fine Art, Antiques and Collectables Auctions', 'Auctioneering', 'Media, Publishing & Entertainment') (near-duplicate name, cosine >= 0.95)"
+MERGE,Fine Art and Collectibles Auctions,Auction House,"Media, Publishing & Entertainment","-> ('Fine Art, Antiques and Collectables Auctions', 'Auctioneering', 'Media, Publishing & Entertainment') (near-duplicate name, cosine >= 0.95)"
+MERGE,"Art, Antiques & Fine Art Auctions",Auction & Valuation,"Media, Publishing & Entertainment","-> ('Fine Art, Antiques and Collectables Auctions', 'Auctioneering', 'Media, Publishing & Entertainment') (near-duplicate name, cosine >= 0.95)"
+MERGE,Pub / Social Club,Hospitality,Hospitality,"-> ('Social Club / Pub', 'Hospitality', 'Hospitality') (near-duplicate name, cosine >= 0.95)"
+MERGE,Event Entertainment / DJ Services,Entertainment,"Media, Publishing & Entertainment","-> ('Event Entertainment / DJ & Music Services', 'Entertainment', 'Media, Publishing & Entertainment') (near-duplicate name, cosine >= 0.95)"
+MERGE,DJ Services / Event Entertainment,Entertainment,"Media, Publishing & Entertainment","-> ('Event Entertainment / DJ & Music Services', 'Entertainment', 'Media, Publishing & Entertainment') (near-duplicate name, cosine >= 0.95)"
+MERGE,Residential Letting Agency,Real Estate,Real Estate,"-> ('Residential Lettings / Letting Agency', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Residential Lettings Agency,Real Estate,Real Estate,"-> ('Residential Lettings / Letting Agency', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Sailing / Yacht Club,Recreation,Hospitality,"-> ('Yacht Club / Sailing', 'Recreation', 'Hospitality') (near-duplicate name, cosine >= 0.95)"
+MERGE,Fine Art & Antiques,Auctions,Retail,"-> ('Antiques, Fine Art, Memorabilia and Collectables', 'Auctioneering / Auctions', 'Retail') (near-duplicate name, cosine >= 0.95)"
+MERGE,Antiques and Collectables,Auctions,Retail,"-> ('Antiques, Fine Art, Memorabilia and Collectables', 'Auctioneering / Auctions', 'Retail') (near-duplicate name, cosine >= 0.95)"
+MERGE,Antiques & Collectables,Auction,Retail,"-> ('Antiques, Fine Art, Memorabilia and Collectables', 'Auctioneering / Auctions', 'Retail') (near-duplicate name, cosine >= 0.95)"
+MERGE,"Antiques, Fine Art & Collectables",Auctioneers and Valuers,Retail,"-> ('Antiques, Fine Art, Memorabilia and Collectables', 'Auctioneering / Auctions', 'Retail') (near-duplicate name, cosine >= 0.95)"
+MERGE,"Antiques, Art & Collectables",Auctions,Retail,"-> ('Antiques, Fine Art, Memorabilia and Collectables', 'Auctioneering / Auctions', 'Retail') (near-duplicate name, cosine >= 0.95)"
+MERGE,"Antiques, Art, Design and Luxury Collectibles",Auctions,Retail,"-> ('Antiques, Fine Art, Memorabilia and Collectables', 'Auctioneering / Auctions', 'Retail') (near-duplicate name, cosine >= 0.95)"
+MERGE,Collectibles & Antiques,Auctions,Retail,"-> ('Antiques, Fine Art, Memorabilia and Collectables', 'Auctioneering / Auctions', 'Retail') (near-duplicate name, cosine >= 0.95)"
+MERGE,Antiques and Fine Art,Auctioneering,Retail,"-> ('Antiques, Fine Art, Memorabilia and Collectables', 'Auctioneering / Auctions', 'Retail') (near-duplicate name, cosine >= 0.95)"
+MERGE,"Antiques, Fine Art & Collectibles",Auctioneering,Retail,"-> ('Antiques, Fine Art, Memorabilia and Collectables', 'Auctioneering / Auctions', 'Retail') (near-duplicate name, cosine >= 0.95)"
+MERGE,"Fine art, antiques and collectables",Auctioneering,Retail,"-> ('Antiques, Fine Art, Memorabilia and Collectables', 'Auctioneering / Auctions', 'Retail') (near-duplicate name, cosine >= 0.95)"
+MERGE,Antiques & Fine Art,Auctioneers,Retail,"-> ('Antiques, Fine Art, Memorabilia and Collectables', 'Auctioneering / Auctions', 'Retail') (near-duplicate name, cosine >= 0.95)"
+MERGE,Classic Car Club / Owners Club,Automotive,Automotive,"-> ('Classic Car Club / Enthusiast Club', 'Automotive', 'Automotive') (near-duplicate name, cosine >= 0.95)"
+MERGE,Classic Cars / Enthusiast Club,Automotive,Automotive,"-> ('Classic Car Club / Enthusiast Club', 'Automotive', 'Automotive') (near-duplicate name, cosine >= 0.95)"
+MERGE,Classic Cars / Owners Club,Automotive,Automotive,"-> ('Classic Car Club / Enthusiast Club', 'Automotive', 'Automotive') (near-duplicate name, cosine >= 0.95)"
+MERGE,Residential Letting & Estate Agency,Real Estate,Real Estate,"-> ('Residential Lettings / Estate Agency', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Whisky/Spirits Auctions,Auctions,Consumer Goods & Services,"-> ('Whisky / Spirits Auctions', 'Auctions', 'Consumer Goods & Services') (near-duplicate name, cosine >= 0.95)"
+MERGE,Residential Property Letting,Real Estate,Real Estate,"-> ('Property / Residential Lettings', 'Residential Landlords Association', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Residential Property Lettings,Real Estate,Real Estate,"-> ('Property / Residential Lettings', 'Residential Landlords Association', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Antiques & Collectables Auctions,Auctioneering,Retail,"-> ('Antiques, Fine Art and Collectables Auctions', 'Auctioneering', 'Retail') (near-duplicate name, cosine >= 0.95)"
+MERGE,Antique and Fine Art Auctions,Auctions,Retail,"-> ('Antiques, Fine Art and Collectables Auctions', 'Auctioneering', 'Retail') (near-duplicate name, cosine >= 0.95)"
+MERGE,Antiques & Fine Art Auctions,Auction House,Retail,"-> ('Antiques, Fine Art and Collectables Auctions', 'Auctioneering', 'Retail') (near-duplicate name, cosine >= 0.95)"
+MERGE,Art and Antiques Auctions,Auctions,Retail,"-> ('Antiques, Fine Art and Collectables Auctions', 'Auctioneering', 'Retail') (near-duplicate name, cosine >= 0.95)"
+MERGE,"Antiques, Vintage & Collectors' Auctions",Auctioneering,Retail,"-> ('Antiques, Fine Art and Collectables Auctions', 'Auctioneering', 'Retail') (near-duplicate name, cosine >= 0.95)"
+MERGE,Antiques and Fine Art Auctions,Auctioneering / Fine Art,Retail,"-> ('Antiques, Fine Art and Collectables Auctions', 'Auctioneering', 'Retail') (near-duplicate name, cosine >= 0.95)"
+MERGE,Antiques and Collectables Auctions,Auctioneers,Retail,"-> ('Antiques, Fine Art and Collectables Auctions', 'Auctioneering', 'Retail') (near-duplicate name, cosine >= 0.95)"
+MERGE,Trade & Investment,Chamber of Commerce / International Business,Manufacturing & Industrials,"-> ('Trade and Investment', 'Chamber of Commerce', 'Manufacturing & Industrials') (near-duplicate name, cosine >= 0.95)"
+MERGE,Residential Rentals / Build-to-Rent,Real Estate,Real Estate,"-> ('Residential Rentals / Build-to-Rent Apartments', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Build-to-Rent / Residential Property,Real Estate,Real Estate,"-> ('Residential Rentals / Build-to-Rent Apartments', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Residential Property / Build-to-Rent,Real Estate,Real Estate,"-> ('Residential Rentals / Build-to-Rent Apartments', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Residential Property Rental / Build-to-Rent,Real Estate,Real Estate,"-> ('Residential Rentals / Build-to-Rent Apartments', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Letting Agents & Property Management,Real Estate,Real Estate,"-> ('Letting Agents / Property Management', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Property Management / Letting Agents,Real Estate,Real Estate,"-> ('Letting Agents / Property Management', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Wedding DJ & Event Entertainment,Entertainment,"Media, Publishing & Entertainment","-> ('DJ Services / Wedding Entertainment', 'Entertainment', 'Media, Publishing & Entertainment') (near-duplicate name, cosine >= 0.95)"
+MERGE,Wedding Entertainment / DJ Services,Entertainment,"Media, Publishing & Entertainment","-> ('DJ Services / Wedding Entertainment', 'Entertainment', 'Media, Publishing & Entertainment') (near-duplicate name, cosine >= 0.95)"
+MERGE,Wedding & Event DJ Services,Entertainment,"Media, Publishing & Entertainment","-> ('DJ Services / Wedding Entertainment', 'Entertainment', 'Media, Publishing & Entertainment') (near-duplicate name, cosine >= 0.95)"
+MERGE,Wedding DJ Services,Entertainment,"Media, Publishing & Entertainment","-> ('DJ Services / Wedding Entertainment', 'Entertainment', 'Media, Publishing & Entertainment') (near-duplicate name, cosine >= 0.95)"
+MERGE,Wedding & Party DJ Services,Entertainment,"Media, Publishing & Entertainment","-> ('DJ Services / Wedding Entertainment', 'Entertainment', 'Media, Publishing & Entertainment') (near-duplicate name, cosine >= 0.95)"
+MERGE,Wedding DJ & Event Services,Events & Entertainment,"Media, Publishing & Entertainment","-> ('DJ Services / Wedding Entertainment', 'Entertainment', 'Media, Publishing & Entertainment') (near-duplicate name, cosine >= 0.95)"
+MERGE,Philately / Stamp Auctions,Auctions,Retail,"-> ('Philatelic / Stamp Auctions', 'Auctions', 'Retail') (near-duplicate name, cosine >= 0.95)"
+MERGE,"Antiques, Collectibles, Jewellery and Household Goods",Auctioneers and Valuers,Professional Services,"-> ('Antiques, Collectables, Decorative Art, Jewellery & Silver, Fine Art & Pictures', 'Auctioneers and Valuers', 'Professional Services') (near-duplicate name, cosine >= 0.95)"
+MERGE,"Antiques, Fine Art, Jewellery, Silver and Collectables",Auction House,Professional Services,"-> ('Antiques, Collectables, Decorative Art, Jewellery & Silver, Fine Art & Pictures', 'Auctioneers and Valuers', 'Professional Services') (near-duplicate name, cosine >= 0.95)"
+MERGE,"Antiques, Jewellery, Coins & Collectibles",Auction House,Professional Services,"-> ('Antiques, Collectables, Decorative Art, Jewellery & Silver, Fine Art & Pictures', 'Auctioneers and Valuers', 'Professional Services') (near-duplicate name, cosine >= 0.95)"
+MERGE,"Fine Art, Jewellery & Specialist Auctions",Auctions,Professional Services,"-> ('Fine Art, Antiques, Jewellery & Collectors Auctions', 'Auctioneers and Valuers', 'Professional Services') (near-duplicate name, cosine >= 0.95)"
+MERGE,"General, fine art, jewellery auctions",Auctions,Professional Services,"-> ('Fine Art, Antiques, Jewellery & Collectors Auctions', 'Auctioneers and Valuers', 'Professional Services') (near-duplicate name, cosine >= 0.95)"
+MERGE,"Fine Art, Jewellery & Antiques Auctions",Auctioneering,Professional Services,"-> ('Fine Art, Antiques, Jewellery & Collectors Auctions', 'Auctioneers and Valuers', 'Professional Services') (near-duplicate name, cosine >= 0.95)"
+MERGE,Antique Auctions,Auctioneers & Valuers,Retail,"-> ('Antique and General Auctions', 'Auctions', 'Retail') (near-duplicate name, cosine >= 0.95)"
+MERGE,Antiques & Auctions,Auction House,Retail,"-> ('Antique and General Auctions', 'Auctions', 'Retail') (near-duplicate name, cosine >= 0.95)"
+MERGE,Antiques Auctions,Auction House,Retail,"-> ('Antique and General Auctions', 'Auctions', 'Retail') (near-duplicate name, cosine >= 0.95)"
+MERGE,Used Machinery Auctions,Auction / Machinery,Automotive,"-> ('Used Machinery and Industrial Equipment Auctions', 'Industrial Auctions / Asset Management', 'Automotive') (near-duplicate name, cosine >= 0.95)"
+MERGE,Antiques & Valuations,Auctions,Professional Services,"-> ('Antiques, Collectables, Valuations', 'Auctioneering', 'Professional Services') (near-duplicate name, cosine >= 0.95)"
+MERGE,Memorabilia & Collectables,Auctions,Retail,"-> ('Collectables & Memorabilia', 'Auctions', 'Retail') (near-duplicate name, cosine >= 0.95)"
+MERGE,Car Auction Buying Service,Automotive,Automotive,"-> ('Car Auction Buying Services', 'Automotive', 'Automotive') (near-duplicate name, cosine >= 0.95)"
+MERGE,Classic Car Auctions,Automotive,Automotive,"-> ('Classic and Collectible Car Auctions', 'Automotive', 'Automotive') (near-duplicate name, cosine >= 0.95)"
+MERGE,Vehicle Remarketing / Auctions,Automotive,Automotive,"-> ('Motor Auctions / Vehicle Remarketing', 'Automotive', 'Automotive') (near-duplicate name, cosine >= 0.95)"
+MERGE,Salvage Vehicle Auctions,Automotive,Automotive,"-> ('Vehicle Auctions / Salvage', 'Automotive', 'Automotive') (near-duplicate name, cosine >= 0.95)"
+MERGE,Vintage Car Club,Automotive,Automotive,"-> ('Vintage/Classic Car Club', 'Automotive', 'Automotive') (near-duplicate name, cosine >= 0.95)"
+MERGE,Members Club / Hospitality,Social Club,Public Sector & Government,"-> (""Members' Club / Hospitality"", 'Community Club', 'Public Sector & Government') (near-duplicate name, cosine >= 0.95)"
+MERGE,Students' Association / Higher Education,Education,Public Sector & Government,"-> (""Higher Education / Students' Association"", 'Education', 'Public Sector & Government') (near-duplicate name, cosine >= 0.95)"
+MERGE,Private Members Club / Boutique Hotels,Hospitality,Hospitality,"-> ('Private Members Club & Boutique Hotels', 'Hospitality', 'Hospitality') (near-duplicate name, cosine >= 0.95)"
+MERGE,Serviced Apartments / Self-Catering Accommodation,Hospitality,Hospitality,"-> ('Self-Catering Accommodation / Serviced Apartments', 'Hospitality', 'Hospitality') (near-duplicate name, cosine >= 0.95)"
+MERGE,Jewellery Valuation,Professional Services,Professional Services,"-> ('Jewellery Valuations', 'Jewellery', 'Professional Services') (near-duplicate name, cosine >= 0.95)"
+MERGE,Snooker & Pool Club,Leisure & Hospitality,Hospitality,"-> ('Snooker and Pool Club', 'Leisure', 'Hospitality') (near-duplicate name, cosine >= 0.95)"
+MERGE,Pool & Snooker Club,Recreation,Hospitality,"-> ('Snooker and Pool Club', 'Leisure', 'Hospitality') (near-duplicate name, cosine >= 0.95)"
+MERGE,Retired Police Officers Association,Membership Organization,Public Sector & Government,"-> ('Police / Retired Officers Association', 'Membership Association', 'Public Sector & Government') (near-duplicate name, cosine >= 0.95)"
+MERGE,Fair Trade Advocacy,Non-profit / Community Interest,Professional Services,"-> ('Fair Trade / Advocacy', 'Nonprofit', 'Professional Services') (near-duplicate name, cosine >= 0.95)"
+MERGE,Property Management / Rent Guarantee,Property,Real Estate,"-> ('Property Management / Guaranteed Rent', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Estate Agency / Letting and Sales,Real Estate,Real Estate,"-> ('Estate Agency / Property Lettings and Sales', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,"Estate Agency, Sales and Lettings",Real Estate,Real Estate,"-> ('Estate Agency / Property Lettings and Sales', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Estate Agency & Property Lettings,Real Estate,Real Estate,"-> ('Estate Agency / Property Sales & Lettings', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,"Estate Agents, Valuers, Surveyors and Auctioneers",Real Estate,Real Estate,"-> ('Estate Agents, Auctioneers, Valuers, Chartered Surveyors', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Estate & Letting Agents,Real Estate,Real Estate,"-> ('Estate Agents & Letting Agents', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Letting Agents & Estate Agents,Real Estate,Real Estate,"-> ('Estate Agents & Letting Agents', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Luxury Property Development / Rental,Real Estate,Real Estate,"-> ('Luxury Property / Property Development', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Property Lettings and Sales,Real Estate,Real Estate,"-> ('Residential Property Sales and Lettings', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Property Sales and Lettings,Real Estate,Real Estate,"-> ('Residential Property Sales and Lettings', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Room Rentals / Property Management,Real Estate,Real Estate,"-> ('Property Management / Room Rentals', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Residential Rentals / Luxury Apartments,Real Estate,Real Estate,"-> ('Residential Property / Luxury Apartments', 'Real Estate', 'Real Estate') (near-duplicate name, cosine >= 0.95)"
+MERGE,Bowling & Social Club,Recreation,"Media, Publishing & Entertainment","-> ('Bowling and Social Club', 'Recreation / Social Club', 'Media, Publishing & Entertainment') (near-duplicate name, cosine >= 0.95)"
+MERGE,Asset Valuation & Disposal,Valuation & Advisory,Professional Services,"-> ('Valuation and Asset Disposal', 'Asset Valuation & Insolvency Services', 'Professional Services') (near-duplicate name, cosine >= 0.95)"
+MERGE,"Jewellery, Watches, Fine Art & Antiques Valuation",Valuation Services,Professional Services,"-> ('Fine Art, Antiques, Jewellery & Watches Valuation', 'Valuation / Art Advisory', 'Professional Services') (near-duplicate name, cosine >= 0.95)"

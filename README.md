@@ -103,6 +103,8 @@ Goal: take the ranked keyword list and decide which row of the taxonomy — a `(
 2. **Per-keyword deduplication by `sub_industry`.** The taxonomy occasionally has the same sub-industry name present under more than one sector (a handful of categories genuinely span sectors, e.g. "Apparel" as both a manufacturing and a retail concern). Within one keyword's result set, only the highest-scoring occurrence of a given name is kept — one keyword match should count once, never once per duplicate.
 3. **Rank-decay weighting.** Surviving matches are weighted by `1 / rank` instead of being summed at face value. This is the difference between a category that's the *single best* match for one specific keyword (rank 1, full weight) and a category that's merely a *decent* match for many different keywords (rank 5–10 repeatedly, sharply discounted) — without decay, breadth beats precision, which is backwards.
 
+4. **Near-tie sector resolution.** The top scored sub_industry wins outright — unless its margin over the runner-up is tiny (`<= SECTOR_TIE_MARGIN`, 10%) *and* the two leaders point at different sectors. In that case the top-5 scored rows vote by sector, and a strict majority sector picks the winner (its highest-scoring row). This replaces a coin flip with evidence: a hotel page whose `conference facilities` keyword outranks `concierge service` by 0.0001 no longer flips the sector to Professional Services — the top-5 rows (4 Hospitality, 1 Professional Services) settle it as Hospitality. A split vote leaves the #1 row in charge. The response reports which path was taken in `resolution`.
+
 **Aggregation.** Each surviving `(keyword, taxonomy row)` pair contributes:
 
 ```
@@ -117,7 +119,7 @@ Contributions are summed **per `sub_industry`** (not per full triple) across eve
 
 ## Taxonomy data
 
-`dataset/master_taxonomy_unique.csv` holds ~4,960 rows, each a fully-specified classification leaf:
+`dataset/master_taxonomy_unique.csv` holds ~4,740 rows, each a fully-specified classification leaf:
 
 | Column | Example |
 |---|---|
@@ -128,6 +130,8 @@ Contributions are summed **per `sub_industry`** (not per full triple) across eve
 | `sic_description` | `Machining` |
 
 The **20 sectors** are a fixed, closed vocabulary (`Agriculture & Farming`, `Automotive`, `Construction & Materials`, `Consumer Goods & Services`, `Education`, `Financial Services`, `Healthcare`, `Hospitality`, `Information Technology`, `Manufacturing & Industrials`, `Marketing & Advertising`, `Media, Publishing & Entertainment`, `Pharmaceuticals & Biotechnology`, `Professional Services`, `Public Sector & Government`, `Real Estate`, `Retail`, `Telecommunications`, `Transportation & Logistics`, `Utilities & Energy`). Industry and sub-industry are far more granular and open-ended.
+
+The CSV is regenerable: `scripts/clean_taxonomy.py` deduplicates near-identical names, remaps mislabelled sectors (e.g. gyms/fitness → `Healthcare`, not `Hospitality`), and drops junk rows, writing an audit trail to `dataset/cleanup_audit.csv`; `scripts/reindex_taxonomy.py` rebuilds the Qdrant collection from the (cleaned) CSV; `scripts/audit_taxonomy.py` reports remaining suspicious mappings.
 
 **What actually gets embedded** for each row is not the bare `sub_industry` name — it's the name combined with its SIC description when one is available:
 
@@ -151,11 +155,14 @@ The bundled CSV is versioned in this repo — a fresh deploy needs no external d
 ```json
 {
   "content": "string — any length of free text describing the business",
-  "domain": "string, optional — e.g. \"clay.com\""
+  "domain": "string, optional — e.g. \"clay.com\"",
+  "include_details": "bool, optional — default true; set false for the lean triple-only response"
 }
 ```
 
-`domain`, when supplied, is ground truth for the site's own brand/self-reference tokens (see [Brand self-reference filtering](#stage-1--multi-signal-keyword-extraction)) — it's used directly instead of being guessed from the content. Recommended whenever the caller already knows it, since a domain mention isn't always present in scraped content.
+`domain`, when supplied, is ground truth for the site's own brand/self-reference tokens (see [Brand self-reference filtering](#stage-1--multi-signal-keyword-extraction)) — it's used directly instead of being guessed from the content. Recommended whenever the caller already knows it, since a domain mention isn't always present in scraped content. Junk placeholder values like `"string"` are ignored (they fall back to auto brand-detection).
+
+The full analysis payload (`details`) is returned **by default** in both `/classify` and `/classify/bulk` — pass `"include_details": false` to get the lean response (smaller payloads for high-volume callers).
 
 **Response `200`**
 
@@ -163,11 +170,55 @@ The bundled CSV is versioned in this repo — a fresh deploy needs no external d
 {
   "sector": "Manufacturing & Industrials",
   "industry": "Precision & Specialized Engineering",
-  "sub_industry": "Precision Engineers"
+  "sub_industry": "Precision Engineers",
+  "confidence": 0.87,
+  "ambiguous": false,
+  "resolution": "top1",
+  "winner_margin": 0.31,
+  "details": { ... }
 }
 ```
 
+The four extra top-level fields are always present:
+
+- `confidence` — `0..1`, how far the winner's relative margin is from the confident threshold (`CONFIDENT_MARGIN`). `1.0` means the top match won by ≥25% over the runner-up; near `0` means the top-2 were almost tied.
+- `ambiguous` — `true` when the top-2 margin is below `AMBIGUOUS_MARGIN` (5%): the answer is a near coin flip and should be treated as provisional.
+- `resolution` — how the winner was decided: `"top1"` (the highest-scoring sub_industry won outright), or `"sector_majority:<sector>"` (top-1 and top-2 were within `SECTOR_TIE_MARGIN` of each other *and* landed in different sectors, so the top-5 scored rows voted by sector and a strict majority sector picked the winner — see [Stage 2](#stage-2--vector-taxonomy-matching)).
+- `winner_margin` — relative margin between the #1 and #2 scored rows (`0` = exact tie, `1` = runner-up scored nothing).
+
 If no confident match is found for any field, that field is returned as `"Unknown"` rather than a guess.
+
+**`include_details` (default true)** adds a `details` block for analysis & debugging:
+
+```json
+{
+  "keywords": [{"phrase": "precision CNC machining", "weight": 1.0}],
+  "top_matches": [
+    {
+      "sub_industry": "Precision Engineers", "industry": "Precision & Specialized Engineering",
+      "sector": "Manufacturing & Industrials", "score": 0.87, "score_percent": 100.0,
+      "curated": true, "sic_code": "25620", "sic_description": "Machining"
+    }
+  ],
+  "sector_totals": {"Manufacturing & Industrials": 0.87, "Professional Services": 0.31},
+  "keyword_hits": [
+    {
+      "phrase": "precision CNC machining", "weight": 1.0,
+      "hits": [
+        {"sub_industry": "Precision Engineers", "industry": "...", "sector": "...",
+         "cosine": 0.87, "distance": 0.13, "curated": true}
+      ]
+    }
+  ],
+  "n_keywords": 24,
+  "n_scored_rows": 66
+}
+```
+
+- `keywords` — the exact ranked keyword list Stage 1 produced, with normalized weights.
+- `top_matches` — the top scored taxonomy rows: aggregate score, share of the winner's score (%), the SIC code/description behind each row (the same text that was embedded).
+- `sector_totals` — every sector's aggregate score across all scored rows; the sector-majority resolution is visible here.
+- `keyword_hits` — per keyword, its top Qdrant neighbors with raw cosine similarity and cosine distance (`1 - cosine`). This is the raw evidence: you can see exactly which keyword pulled the answer toward which sector.
 
 **Response `400`** — `content` was empty or missing:
 
@@ -200,12 +251,12 @@ Same classification, for a batch. Request body is a JSON **array** (not wrapped 
 
 ```json
 [
-  { "domain": "acme-manufacturing.com", "sector": "Manufacturing & Industrials", "industry": "Precision & Specialized Engineering", "sub_industry": "Precision Engineers", "error": null },
-  { "domain": "example.com", "sector": "Unknown", "industry": "Unknown", "sub_industry": "Unknown", "error": "'content' must be non-empty text." }
+  { "domain": "acme-manufacturing.com", "sector": "Manufacturing & Industrials", "industry": "Precision & Specialized Engineering", "sub_industry": "Precision Engineers", "confidence": 0.95, "ambiguous": false, "resolution": "top1", "winner_margin": 0.31, "details": { ... }, "error": null },
+  { "domain": "example.com", "sector": "Unknown", "industry": "Unknown", "sub_industry": "Unknown", "confidence": 0.0, "ambiguous": true, "resolution": "top1", "winner_margin": 0.0, "details": null, "error": "'content' must be non-empty text." }
 ]
 ```
 
-An item with empty/missing `content` doesn't fail the request — it comes back with `"Unknown"` fields and a non-null `error`, so one bad row in a large batch doesn't lose the rest of the results.
+An item with empty/missing `content` doesn't fail the request — it comes back with `"Unknown"` fields and a non-null `error`, so one bad row in a large batch doesn't lose the rest of the results. Each item carries its `details` analysis payload by default (set `"include_details": false` on any item to suppress it).
 
 **Example**
 
@@ -247,6 +298,12 @@ Scoring behavior is controlled by constants in `main.py` (not environment variab
 | `TOP_K_VECTOR_MATCHES` | `22` | Nearest-neighbor candidates fetched per keyword from Qdrant |
 | `MIN_MATCH_SCORE` | `0.49` | Cosine-similarity floor below which a match is discarded |
 | `NON_CURATED_DISCOUNT` | `0.46` | Score multiplier applied to taxonomy rows with no SIC description backing them |
+| `SECTOR_TIE_MARGIN` | `0.10` | Relative top-2 margin below which a near-tie sector vote is triggered |
+| `SECTOR_TIE_TOP_N` | `5` | How many top scored rows vote on the sector in a near-tie |
+| `CONFIDENT_MARGIN` | `0.25` | Margin at/above which `confidence` reports `1.0` |
+| `AMBIGUOUS_MARGIN` | `0.05` | Margin below which the answer is flagged `ambiguous` |
+| `DETAILS_TOP_MATCHES` | `8` | Scored rows exposed in the `details.top_matches` debug block |
+| `DETAILS_HITS_PER_KEYWORD` | `5` | Qdrant hits exposed per keyword in `details.keyword_hits` |
 
 ---
 
@@ -256,7 +313,10 @@ Scoring behavior is controlled by constants in `main.py` (not environment variab
 industry-classifier-api/
 ├── main.py                    # Entire service: extraction, matching, FastAPI app (single file)
 ├── dataset/
-│   └── master_taxonomy_unique.csv   # Versioned taxonomy source of truth
+│   ├── master_taxonomy_unique.csv   # Versioned taxonomy source of truth (cleaned)
+│   ├── master_taxonomy_clean.csv    # Regenerated output of scripts/clean_taxonomy.py
+│   ├── cleanup_audit.csv            # Every merge/drop/override the cleanup made
+│   └── audit_report.txt             # Latest scripts/audit_taxonomy.py output
 ├── models/                    # Local embedding-model cache (gitignored, populated on first run)
 ├── .env                       # Local configuration (gitignored)
 ├── pyproject.toml / uv.lock   # uv-managed dependencies, including en_core_web_sm as a wheel
@@ -265,7 +325,10 @@ industry-classifier-api/
 │   restart.sh / logs.sh
 ├── docker-compose.yml         # Qdrant service definition
 └── scripts/                   # Offline tooling (taxonomy maintenance, benchmarking) --
-                                # not part of the running service
+    ├── clean_taxonomy.py      #   dedupe near-identical names, fix sector labels, drop junk
+    ├── reindex_taxonomy.py    #   rebuild the Qdrant collection from a (cleaned) CSV
+    ├── audit_taxonomy.py      #   report remaining suspicious mappings in a CSV
+    └── ...                    #   benchmark / model-comparison scripts (not part of the service)
 ```
 
 ---
