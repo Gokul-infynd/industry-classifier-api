@@ -24,6 +24,7 @@ Run:
     uv run uvicorn main:app --host 0.0.0.0 --port 8000
 """
 
+import asyncio
 import csv
 import os
 import re
@@ -31,10 +32,13 @@ import uuid
 from contextlib import asynccontextmanager
 from typing import Any, Dict, List, Optional, Tuple
 
+import httpx
 import spacy
+import websockets
 from country_named_entity_recognition import find_countries
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request, WebSocket
+from fastapi.responses import RedirectResponse, Response
 from pydantic import BaseModel
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, PointStruct, VectorParams
@@ -1006,3 +1010,94 @@ def classify_bulk(payload: List[BulkClassifyItem]) -> List[BulkClassificationRes
         results.append(BulkClassificationResult(domain=item.domain, **prediction))
 
     return results
+
+
+# =============================================================================
+# Admin panel proxy (Streamlit on the API's own port)
+# =============================================================================
+
+# The Streamlit admin panel (run/app.py) runs with
+# --server.baseUrlPath admin and CORS/XSRF disabled so it can be
+# reverse-proxied here: FastAPI forwards every /admin/* request -- HTTP and
+# WebSocket -- to the panel's own port. One URL then serves everything:
+#     http://host:2000/classify   -> the classification API
+#     http://host:2000/admin      -> the Streamlit admin panel
+ADMIN_PROXY_TARGET = os.getenv("ADMIN_PROXY_TARGET", "http://127.0.0.1:8501")
+
+
+@app.get("/admin", include_in_schema=False)
+async def admin_redirect() -> RedirectResponse:
+    return RedirectResponse(url="/admin/")
+
+
+@app.api_route(
+    "/admin/{path:path}",
+    methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS", "HEAD"],
+    include_in_schema=False,
+)
+async def admin_proxy(path: str, request: Request) -> Response:
+    target = ADMIN_PROXY_TARGET.rstrip("/")
+    url = f"{target}/admin/{path}"
+    if request.url.query:
+        url += "?" + request.url.query
+    headers = {k: v for k, v in request.headers.items()
+               if k.lower() not in ("host", "content-length")}
+    try:
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            resp = await client.request(request.method, url, headers=headers,
+                                        content=await request.body() or None)
+    except httpx.ConnectError:
+        raise HTTPException(status_code=502,
+                            detail="Admin panel (Streamlit) is not running on "
+                                   f"{ADMIN_PROXY_TARGET}.")
+    # httpx already decompressed the body -> drop the original length/encoding
+    # headers so the re-serialized response stays consistent.
+    resp_headers = {k: v for k, v in resp.headers.items()
+                    if k.lower() not in ("content-length", "content-encoding",
+                                         "transfer-encoding")}
+    return Response(content=resp.content, status_code=resp.status_code,
+                    headers=resp_headers)
+
+
+@app.websocket("/admin/{path:path}")
+async def admin_ws_proxy(websocket: WebSocket, path: str):
+    target = ADMIN_PROXY_TARGET.rstrip("/").replace("http://", "ws://").replace("https://", "wss://")
+    url = f"{target}/admin/{path}"
+    if websocket.url.query:
+        url += "?" + websocket.url.query
+
+    await websocket.accept()
+    try:
+        kwargs = {"subprotocols": websocket.headers.get_list("sec-websocket-protocol") or None}
+        origin = websocket.headers.get("origin")
+        if origin:
+            kwargs["origin"] = origin
+        async with websockets.connect(url, **kwargs) as upstream:
+
+            async def client_to_upstream():
+                while True:
+                    msg = await websocket.receive()
+                    if msg["type"] == "websocket.disconnect":
+                        break
+                    if msg["type"] == "websocket.receive_text":
+                        await upstream.send(msg["text"])
+                    else:
+                        await upstream.send(msg.get("bytes", b""))
+
+            async def upstream_to_client():
+                async for msg in upstream:
+                    if isinstance(msg, str):
+                        await websocket.send_text(msg)
+                    else:
+                        await websocket.send_bytes(msg)
+
+            await asyncio.gather(client_to_upstream(), upstream_to_client())
+    except websockets.exceptions.WebSocketException:
+        pass  # normal teardown
+    except Exception:
+        pass
+    finally:
+        try:
+            await websocket.close()
+        except Exception:
+            pass

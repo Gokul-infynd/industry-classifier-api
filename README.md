@@ -387,15 +387,18 @@ uv run uvicorn main:app --host 0.0.0.0 --port 2000
 .venv/bin/streamlit run run/app.py
 ```
 
-Then open http://localhost:8501. Point the panel at your bulk API URL (the
-sidebar defaults to `http://127.0.0.1:2000` — the same port the PM2-managed
-API uses), pick the batch size (default **5** locally — switch to **50** when
-approved) and the sync interval (default **5 min** locally — switch to
-**360** = 6 h when approved), and hit ▶️ Run.
+Then open http://localhost:8501 — or, since the admin panel is reverse-proxied
+by the API itself, **http://localhost:2000/admin** serves it on the API's own
+port (one URL for everything: `/classify` is the API, `/admin` is the panel).
+Point the panel at your bulk API URL (the sidebar defaults to
+`http://127.0.0.1:2000` — the same port the PM2-managed API uses), pick the
+batch size (default **5** locally — switch to **50** when approved) and the
+sync interval (default **5 min** locally — switch to **360** = 6 h when
+approved), and hit ▶️ Run.
 
 On a server, skip the two terminals: `./start.sh` puts **both** services
 under PM2 (see [Production (PM2)](#production-pm2)) — the panel is then at
-http://<host>:8501 and the scripts (`./logs.sh admin`, `./stop.sh`,
+http://<host>:2000/admin and the scripts (`./logs.sh admin`, `./stop.sh`,
 `./restart.sh`) manage everything.
 
 **Postgres credentials** default to the `data_engine` connection in
@@ -461,7 +464,7 @@ The lifecycle scripts manage **both** services — the API **and** the Streamlit
 
 `start.sh` is idempotent and safe to re-run: it clears both target ports first (whether held by a stale PM2 instance or a stray manually-launched process) before starting, and replaces rather than duplicates any existing PM2-managed instances. Ports are set in `ecosystem.config.js` (override with `APP_PORT` / `ADMIN_PORT`).
 
-After `./start.sh`, the admin panel is at http://<host>:8501 — point it at the API (sidebar defaults to `http://127.0.0.1:2000`), then hit ▶️ Run.
+After `./start.sh`, everything is on one URL: the API at http://<host>:2000 and the admin panel reverse-proxied at **http://<host>:2000/admin** (main.py forwards `/admin/*` — HTTP and WebSocket — to the Streamlit instance, which runs under `--server.baseUrlPath admin`). Point the panel's sidebar at `http://127.0.0.1:2000` and hit ▶️ Run.
 
 ### Qdrant (Docker Compose)
 
