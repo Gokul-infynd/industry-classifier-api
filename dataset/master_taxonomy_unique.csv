@@ -1293,7 +1293,7 @@ TV Catering,Catering & Contract Catering,Hospitality,56210,Event catering activi
 Wedding Catering,Catering & Contract Catering,Hospitality,56210,Event catering activities
 Classic Bar Hire,Events Management,Hospitality,56302,Public houses and bars
 Function & Banqueting Rooms,Events Management,Hospitality,56101,Licenced restaurants
-Masonic center,Events Management,Hospitality,94910,Activities of religious organisations
+Masonic center,Events Management,Public Sector & Government,94910,Activities of religious organisations
 Private Function Room,Events Management,Hospitality,56302,Public houses and bars
 Venue,Events Management,Hospitality,82301,Activities of exhibition and fair organisers
 Wedding Venue,Events Management,Hospitality,93290,Other amusement and recreation activities n.e.c.
@@ -1310,17 +1310,17 @@ Mobile Coffee Bar,Food Delivery & Service,Hospitality,56103,Take-away food shops
 Mobile Food Services,Food Delivery & Service,Hospitality,56103,Take-away food shops and mobile food stands
 Mobile Kitchen & Mobile Catering,Food Delivery & Service,Hospitality,56210,Event catering activities
 Outdoor Food,Food Delivery & Service,Hospitality,47290,Other retail sale of food in specialised stores
-Recipes,Food Delivery & Service,Hospitality,58110,Book publishing
+Recipes,Food Delivery & Service,"Media, Publishing & Entertainment",58110,Book publishing
 Take Away Food Shops,Food Delivery & Service,Hospitality,56103,Take-away food shops and mobile food stands
 Take Aways,Food Delivery & Service,Hospitality,56103,Take-away food shops and mobile food stands
 Workplace Food & Beverage Solutions,Food Delivery & Service,Hospitality,56290,Other food services
 Art Of Hosting,Hospitality Management & Services,Hospitality,82302,Activities of conference organisers
 Bed & Breakfast,Hospitality Management & Services,Hospitality,55100,Hotels and similar accommodation
-Catering & Hotel Management Schools,Hospitality Management & Services,Hospitality,85590,Other education n.e.c.
+Catering & Hotel Management Schools,Hospitality Management & Services,Education,85590,Other education n.e.c.
 Concierge Services,Hospitality Management & Services,Hospitality,96090,Other service activities n.e.c.
-Cookery & Culinary Schools,Hospitality Management & Services,Hospitality,85590,Other education n.e.c.
-Cookery Classes,Hospitality Management & Services,Hospitality,85590,Other education n.e.c.
-Cooking Instruction,Hospitality Management & Services,Hospitality,85590,Other education n.e.c.
+Cookery & Culinary Schools,Hospitality Management & Services,Education,85590,Other education n.e.c.
+Cookery Classes,Hospitality Management & Services,Education,85590,Other education n.e.c.
+Cooking Instruction,Hospitality Management & Services,Education,85590,Other education n.e.c.
 Corporate Food Service,Hospitality Management & Services,Hospitality,56290,Other food services
 Corporate Hospitality,Hospitality Management & Services,Hospitality,82302,Activities of conference organisers
 Cottage,Hospitality Management & Services,Hospitality,55900,Other accommodation
@@ -1336,13 +1336,13 @@ Premium Airport Lounges,Hospitality Management & Services,Hospitality,52230,Serv
 "Pubs, Bars and Inns / Beer",Hospitality,Hospitality,56302,Public houses and bars
 Resort,Hospitality Management & Services,Hospitality,55209,Other holiday and other collective accommodation
 Restaurant Management & Restaurant Development,Hospitality Management & Services,Hospitality,70229,Management consultancy activities other than financial management
-Saunas,Hospitality Management & Services,Hospitality,96040,Physical well-being activities
+Saunas,Hospitality Management & Services,Consumer Goods & Services,96040,Physical well-being activities
 Self Catering Accommodation,Hospitality Management & Services,Hospitality,55209,Other holiday and other collective accommodation
 Self Catering Accommodation Holidays,Hospitality Management & Services,Hospitality,55209,Other holiday and other collective accommodation
 Serviced Apartments,Hospitality Management & Services,Hospitality,55900,Other accommodation
-Spas,Hospitality Management & Services,Hospitality,96040,Physical well-being activities
+Spas,Hospitality Management & Services,Consumer Goods & Services,96040,Physical well-being activities
 Timeshare Accommodation,Hospitality Management & Services,Hospitality,55201,Holiday centres and villages
-Yoga Studios/Yoga Instructors,Hospitality Management & Services,Hospitality,96040,Physical well-being activities
+Yoga Studios/Yoga Instructors,Hospitality Management & Services,Consumer Goods & Services,96040,Physical well-being activities
 Youth Hostels,Hospitality Management & Services,Hospitality,55202,Youth hostels
 African Restaurants,"Hotels, Restaurants & Leisure",Hospitality,56101,Licenced restaurants
 American Restaurants,"Hotels, Restaurants & Leisure",Hospitality,56101,Licenced restaurants
@@ -1393,7 +1393,7 @@ Thai Restaurants,"Hotels, Restaurants & Leisure",Hospitality,56101,Licenced rest
 Turkish Restaurants,"Hotels, Restaurants & Leisure",Hospitality,56101,Licenced restaurants
 Vegetarian Restaurants,"Hotels, Restaurants & Leisure",Hospitality,56101,Licenced restaurants
 Vietnamese Restaurants,"Hotels, Restaurants & Leisure",Hospitality,56101,Licenced restaurants
-Foodservice Procurement,Inventory & Supply Chain Management,Hospitality,56290,Other food services
+Foodservice Procurement,Inventory & Supply Chain Management,Transportation & Logistics,56290,Other food services
 Bar Operations,"Pubs, Bars & Inns",Hospitality,56302,Public houses and bars
 Bars,"Pubs, Bars & Inns",Hospitality,56302,Public houses and bars
 Classic Cocktails,"Pubs, Bars & Inns",Hospitality,56302,Public houses and bars
@@ -1406,67 +1406,67 @@ Pub Company,"Pubs, Bars & Inns",Hospitality,56302,Public houses and bars
 Public House Management,"Pubs, Bars & Inns",Hospitality,56302,Public houses and bars
 Restaurants Sports Bars,"Pubs, Bars & Inns",Hospitality,56101,Licenced restaurants
 Wine Bars,"Pubs, Bars & Inns",Hospitality,56302,Public houses and bars
-Airline Ticket Agencies,Travel & Leisure,Hospitality,79110,Travel agency activities
-Angling & Sports Fishing,Travel & Leisure,Hospitality,93199,Other sports activities
-Animal and Bird Enclosures,Travel & Leisure,Hospitality,93290,Other amusement and recreation activities n.e.c.
-Animal Encounters,Travel & Leisure,Hospitality,93290,Other amusement and recreation activities n.e.c.
-Aquariums - Public,Travel & Leisure,Hospitality,91040,Botanical and zoological gardens and nature reserves activities
-Athlete,Travel & Leisure,Hospitality,93120,Activities of sport clubs
-Attractions,Travel & Leisure,Hospitality,93210,Activities of amusement parks and theme parks
-Balloons - Hot Air,Travel & Leisure,Hospitality,51102,Non-scheduled passenger air transport
-Boat Trips & Hire/Rental Service,Travel & Leisure,Hospitality,77341,Renting and leasing of passenger water transport equipment
-Brewery Tours,Travel & Leisure,Hospitality,11050,Manufacture of beer
-Business Travel,Travel & Leisure,Hospitality,79110,Travel agency activities
+Airline Ticket Agencies,Travel & Leisure,Transportation & Logistics,79110,Travel agency activities
+Angling & Sports Fishing,Travel & Leisure,"Media, Publishing & Entertainment",93199,Other sports activities
+Animal and Bird Enclosures,Travel & Leisure,"Media, Publishing & Entertainment",93290,Other amusement and recreation activities n.e.c.
+Animal Encounters,Travel & Leisure,"Media, Publishing & Entertainment",93290,Other amusement and recreation activities n.e.c.
+Aquariums - Public,Travel & Leisure,"Media, Publishing & Entertainment",91040,Botanical and zoological gardens and nature reserves activities
+Athlete,Travel & Leisure,"Media, Publishing & Entertainment",93120,Activities of sport clubs
+Attractions,Travel & Leisure,"Media, Publishing & Entertainment",93210,Activities of amusement parks and theme parks
+Balloons - Hot Air,Travel & Leisure,Transportation & Logistics,51102,Non-scheduled passenger air transport
+Boat Trips & Hire/Rental Service,Travel & Leisure,Transportation & Logistics,77341,Renting and leasing of passenger water transport equipment
+Brewery Tours,Travel & Leisure,Consumer Goods & Services,11050,Manufacture of beer
+Business Travel,Travel & Leisure,Transportation & Logistics,79110,Travel agency activities
 Camping Sites,Travel & Leisure,Hospitality,55300,"Recreational vehicle parks, trailer parks and camping grounds"
 Caravan/RV Parks,Travel & Leisure,Hospitality,55300,"Recreational vehicle parks, trailer parks and camping grounds"
-Children's Activity Centres,Travel & Leisure,Hospitality,93290,Other amusement and recreation activities n.e.c.
-Children's Farm,Travel & Leisure,Hospitality,1629,Support activities for animal production (other than farm animal boarding and care) n.e.c.
-Clay Pigeon Shooting,Travel & Leisure,Hospitality,93110,Operation of sports facilities
-Coach Holidays,Travel & Leisure,Hospitality,79120,Tour operator activities
-Cruise Lines,Travel & Leisure,Hospitality,50100,Sea and coastal passenger water transport
-Cycling,Travel & Leisure,Hospitality,93199,Other sports activities
-Fishing Club,Travel & Leisure,Hospitality,93199,Other sports activities
-Golf Courses & Clubs,Travel & Leisure,Hospitality,93110,Operation of sports facilities
-Golf Driving Ranges,Travel & Leisure,Hospitality,93110,Operation of sports facilities
-Historic Buildings,Travel & Leisure,Hospitality,91030,Operation of historical sites and buildings and similar visitor attractions
-Horse Riding School,Travel & Leisure,Hospitality,85510,Sports and recreation education
-Hotel Booking Agencies,Travel & Leisure,Hospitality,79909,Other reservation service activities n.e.c.
-Indoor Snowcenter,Travel & Leisure,Hospitality,93110,Operation of sports facilities
-Leisure & Recreation Centres,Travel & Leisure,Hospitality,93290,Other amusement and recreation activities n.e.c.
-Motorsport,Travel & Leisure,Hospitality,93199,Other sports activities
-Museums,Travel & Leisure,Hospitality,91020,Museums activities
-Nudist Club,Travel & Leisure,Hospitality,93290,Other amusement and recreation activities n.e.c.
-Online Travel,Travel & Leisure,Hospitality,79110,Travel agency activities
-Outdoor Leisure,Travel & Leisure,Hospitality,93290,Other amusement and recreation activities n.e.c.
-Parachuting,Travel & Leisure,Hospitality,93199,Other sports activities
-Paragliding & Hang Gliding,Travel & Leisure,Hospitality,93199,Other sports activities
-Pool Centre,Travel & Leisure,Hospitality,93290,Other amusement and recreation activities n.e.c.
-Pool Hall,Travel & Leisure,Hospitality,93290,Other amusement and recreation activities n.e.c.
-Public Swimming Pools,Travel & Leisure,Hospitality,93110,Operation of sports facilities
-Racecourses & Tracks,Travel & Leisure,Hospitality,93110,Operation of sports facilities
-Shooting Range,Travel & Leisure,Hospitality,93110,Operation of sports facilities
-Skating Rinks,Travel & Leisure,Hospitality,93110,Operation of sports facilities
-Sports Events,Travel & Leisure,Hospitality,93199,Other sports activities
-Sports Grounds & Stadiums,Travel & Leisure,Hospitality,93110,Operation of sports facilities
-Sports Management & Promotion,Travel & Leisure,Hospitality,93199,Other sports activities
-Squash Courts,Travel & Leisure,Hospitality,93110,Operation of sports facilities
-Summer Camp,Travel & Leisure,Hospitality,93290,Other amusement and recreation activities n.e.c.
-Tennis Courts,Travel & Leisure,Hospitality,93110,Operation of sports facilities
-Theme Parks,Travel & Leisure,Hospitality,93210,Activities of amusement parks and theme parks
-Ticket Agencies,Travel & Leisure,Hospitality,79909,Other reservation service activities n.e.c.
-Tour & Sightseeing Excursions,Travel & Leisure,Hospitality,79120,Tour operator activities
-Tour Operators,Travel & Leisure,Hospitality,79120,Tour operator activities
-Touring Exhibitions,Travel & Leisure,Hospitality,82301,Activities of exhibition and fair organisers
-Tourism,Travel & Leisure,Hospitality,79901,Activities of tourist guides
-Tourist Information,Travel & Leisure,Hospitality,79901,Activities of tourist guides
-Travel Agent,Travel & Leisure,Hospitality,79110,Travel agency activities
-Travel Agents & Holiday Companies,Travel & Leisure,Hospitality,79110,Travel agency activities
-Tui Cruises,Travel & Leisure,Hospitality,50100,Sea and coastal passenger water transport
-Visitor Centre,Travel & Leisure,Hospitality,79909,Other reservation service activities n.e.c.
-Visitor Centres/Tourist Information Centers,Travel & Leisure,Hospitality,79901,Activities of tourist guides
-Watersports,Travel & Leisure,Hospitality,93199,Other sports activities
-Wildlife Parks & Farms,Travel & Leisure,Hospitality,91040,Botanical and zoological gardens and nature reserves activities
-Zoos,Travel & Leisure,Hospitality,91040,Botanical and zoological gardens and nature reserves activities
+Children's Activity Centres,Travel & Leisure,"Media, Publishing & Entertainment",93290,Other amusement and recreation activities n.e.c.
+Children's Farm,Travel & Leisure,Agriculture & Farming,1629,Support activities for animal production (other than farm animal boarding and care) n.e.c.
+Clay Pigeon Shooting,Travel & Leisure,"Media, Publishing & Entertainment",93110,Operation of sports facilities
+Coach Holidays,Travel & Leisure,Transportation & Logistics,79120,Tour operator activities
+Cruise Lines,Travel & Leisure,Transportation & Logistics,50100,Sea and coastal passenger water transport
+Cycling,Travel & Leisure,"Media, Publishing & Entertainment",93199,Other sports activities
+Fishing Club,Travel & Leisure,Public Sector & Government,93199,Other sports activities
+Golf Courses & Clubs,Travel & Leisure,"Media, Publishing & Entertainment",93110,Operation of sports facilities
+Golf Driving Ranges,Travel & Leisure,"Media, Publishing & Entertainment",93110,Operation of sports facilities
+Historic Buildings,Travel & Leisure,"Media, Publishing & Entertainment",91030,Operation of historical sites and buildings and similar visitor attractions
+Horse Riding School,Travel & Leisure,Education,85510,Sports and recreation education
+Hotel Booking Agencies,Travel & Leisure,Transportation & Logistics,79909,Other reservation service activities n.e.c.
+Indoor Snowcenter,Travel & Leisure,"Media, Publishing & Entertainment",93110,Operation of sports facilities
+Leisure & Recreation Centres,Travel & Leisure,"Media, Publishing & Entertainment",93290,Other amusement and recreation activities n.e.c.
+Motorsport,Travel & Leisure,"Media, Publishing & Entertainment",93199,Other sports activities
+Museums,Travel & Leisure,"Media, Publishing & Entertainment",91020,Museums activities
+Nudist Club,Travel & Leisure,Public Sector & Government,93290,Other amusement and recreation activities n.e.c.
+Online Travel,Travel & Leisure,Transportation & Logistics,79110,Travel agency activities
+Outdoor Leisure,Travel & Leisure,"Media, Publishing & Entertainment",93290,Other amusement and recreation activities n.e.c.
+Parachuting,Travel & Leisure,"Media, Publishing & Entertainment",93199,Other sports activities
+Paragliding & Hang Gliding,Travel & Leisure,"Media, Publishing & Entertainment",93199,Other sports activities
+Pool Centre,Travel & Leisure,"Media, Publishing & Entertainment",93290,Other amusement and recreation activities n.e.c.
+Pool Hall,Travel & Leisure,"Media, Publishing & Entertainment",93290,Other amusement and recreation activities n.e.c.
+Public Swimming Pools,Travel & Leisure,"Media, Publishing & Entertainment",93110,Operation of sports facilities
+Racecourses & Tracks,Travel & Leisure,"Media, Publishing & Entertainment",93110,Operation of sports facilities
+Shooting Range,Travel & Leisure,"Media, Publishing & Entertainment",93110,Operation of sports facilities
+Skating Rinks,Travel & Leisure,"Media, Publishing & Entertainment",93110,Operation of sports facilities
+Sports Events,Travel & Leisure,"Media, Publishing & Entertainment",93199,Other sports activities
+Sports Grounds & Stadiums,Travel & Leisure,"Media, Publishing & Entertainment",93110,Operation of sports facilities
+Sports Management & Promotion,Travel & Leisure,"Media, Publishing & Entertainment",93199,Other sports activities
+Squash Courts,Travel & Leisure,"Media, Publishing & Entertainment",93110,Operation of sports facilities
+Summer Camp,Travel & Leisure,Education,93290,Other amusement and recreation activities n.e.c.
+Tennis Courts,Travel & Leisure,"Media, Publishing & Entertainment",93110,Operation of sports facilities
+Theme Parks,Travel & Leisure,"Media, Publishing & Entertainment",93210,Activities of amusement parks and theme parks
+Ticket Agencies,Travel & Leisure,Transportation & Logistics,79909,Other reservation service activities n.e.c.
+Tour & Sightseeing Excursions,Travel & Leisure,Transportation & Logistics,79120,Tour operator activities
+Tour Operators,Travel & Leisure,Transportation & Logistics,79120,Tour operator activities
+Touring Exhibitions,Travel & Leisure,"Media, Publishing & Entertainment",82301,Activities of exhibition and fair organisers
+Tourism,Travel & Leisure,Transportation & Logistics,79901,Activities of tourist guides
+Tourist Information,Travel & Leisure,Transportation & Logistics,79901,Activities of tourist guides
+Travel Agent,Travel & Leisure,Transportation & Logistics,79110,Travel agency activities
+Travel Agents & Holiday Companies,Travel & Leisure,Transportation & Logistics,79110,Travel agency activities
+Tui Cruises,Travel & Leisure,Transportation & Logistics,50100,Sea and coastal passenger water transport
+Visitor Centre,Travel & Leisure,Transportation & Logistics,79909,Other reservation service activities n.e.c.
+Visitor Centres/Tourist Information Centers,Travel & Leisure,Transportation & Logistics,79901,Activities of tourist guides
+Watersports,Travel & Leisure,"Media, Publishing & Entertainment",93199,Other sports activities
+Wildlife Parks & Farms,Travel & Leisure,"Media, Publishing & Entertainment",91040,Botanical and zoological gardens and nature reserves activities
+Zoos,Travel & Leisure,"Media, Publishing & Entertainment",91040,Botanical and zoological gardens and nature reserves activities
 Artificial Intelligence,AI Development,Information Technology,62012,Business and domestic software development
 Blockchain Services,Blockchain Services,Information Technology,62090,Other information technology service activities
 Decentralization,Blockchain Services,Information Technology,62020,Information technology consultancy activities
@@ -3560,7 +3560,7 @@ Car & Truck Fleet Leasing & Management,Vehicle Rental,Transportation & Logistics
 Car & Truck Leasing & Contract Hire,Vehicle Rental,Transportation & Logistics,77110,Renting and leasing of cars and light motor vehicles
 Car Hire - Chauffeur Driven,Vehicle Rental,Transportation & Logistics,77110,Renting and leasing of cars and light motor vehicles
 Car Rental,Vehicle Rental,Transportation & Logistics,77110,Renting and leasing of cars and light motor vehicles
-Caravan & Recreational Vehicle Rental Agencies,Vehicle Rental,Hospitality,55209,Other holiday and other short-stay accommodation
+Caravan & Recreational Vehicle Rental Agencies,Vehicle Rental,Transportation & Logistics,55209,Other holiday and other short-stay accommodation
 Escooters,Vehicle Rental,Transportation & Logistics,49390,Other passenger land transport
 Mini Bus Hire,Vehicle Rental,Transportation & Logistics,49390,Other passenger land transport
 Mini Bus Self Drive Hire/Rental,Vehicle Rental,Transportation & Logistics,77120,Renting and leasing of trucks and other heavy vehicles
@@ -3879,7 +3879,7 @@ Petroleum Refining & Manufacturing,Petroleum Refining & Manufacturing,Utilities 
 Real Estate / Property Auctions,Property Auctioneers,Real Estate,68209,Other letting and operating of own or leased real estate
 Football Club,Sports,Public Sector & Government,93120,Activities of sport clubs
 Residential Lettings and Property Management,Real Estate,Real Estate,68310,Real estate agencies
-Football (Soccer),Sports,Hospitality,93199,Other sports activities
+Football (Soccer),Sports,Public Sector & Government,93199,Other sports activities
 Auction House,Auctions,Professional Services,82990,Other business support service activities n.e.c.
 Residential Property Development,Real Estate,Real Estate,68209,Other letting and operating of own or leased real estate
 Social Club,Hospitality,Public Sector & Government,94990,Activities of other membership organisations n.e.c.
@@ -3898,15 +3898,15 @@ Car Club / Enthusiast Community,Automotive,Public Sector & Government,94990,Acti
 "Fine Art, Antiques and Collectables Auctions",Auctioneering,"Media, Publishing & Entertainment",47781,Retail sale in commercial art galleries
 Social Club / Pub,Hospitality,Hospitality,56301,Licenced clubs
 Event Entertainment / DJ & Music Services,Entertainment,"Media, Publishing & Entertainment",90010,Performing arts
-Masonic Lodge,Freemasonry,Hospitality,94910,Activities of religious organisations
+Masonic Lodge,Freemasonry,Public Sector & Government,94910,Activities of religious organisations
 Art Society,Arts,"Media, Publishing & Entertainment",90010,Performing arts
-Football,Sports,Hospitality,93199,Other sports activities
+Football,Sports,Public Sector & Government,93199,Other sports activities
 Residential Lettings / Letting Agency,Real Estate,Real Estate,68310,Real estate agencies
-Yacht Club / Sailing,Recreation,Hospitality,93199,Other sports activities
+Yacht Club / Sailing,Recreation,Public Sector & Government,93199,Other sports activities
 "Antiques, Fine Art, Memorabilia and Collectables",Auctioneering / Auctions,Retail,47791,Retail sale of antiques including antique books in stores
 Classic Car Club / Enthusiast Club,Automotive,Automotive,45200,Maintenance and repair of motor vehicles
 Livestock Auction,Agriculture,Agriculture & Farming,1629,Support activities for animal production (other than farm animal boarding and care) n.e.c.
-Rugby Club,Sports,Hospitality,93120,Activities of sport clubs
+Rugby Club,Sports,Public Sector & Government,93120,Activities of sport clubs
 Estate Agency / Letting Agency,Real Estate,Real Estate,68310,Real estate agencies
 "Air Conditioning, Ventilation & Heating",HVAC,Manufacturing & Industrials,28250,Manufacture of non-domestic cooling and ventilation equipment
 Members Club / Entertainment,Social Club,Public Sector & Government,94990,Activities of other membership organisations n.e.c.
@@ -3928,13 +3928,13 @@ Collectables / Toys,Auctions,Retail,47791,Retail sale of antiques including anti
 Whisky Auction,Auctions / Spirits,Information Technology,63120,Web portals
 Business Valuation,Financial Services,Financial Services,64999,Financial intermediation not elsewhere classified
 Camera Club,Photography,"Media, Publishing & Entertainment",74201,Portrait photographic activities
-Canoeing / Paddle Sport,Sports,Hospitality,93199,Other sports activities
+Canoeing / Paddle Sport,Sports,Public Sector & Government,93199,Other sports activities
 Auctions & Valuations,Auction House,Professional Services,82990,Other business support service activities n.e.c.
 Antiques & Interiors,Auctions,Consumer Goods & Services,46499,Wholesale of household goods (other than musical instruments) n.e.c
 Letting Agents / Property Management,Real Estate,Real Estate,68310,Real estate agencies
 Gaelic Athletic Association (GAA),Sports,Public Sector & Government,93120,Activities of sport clubs
 DJ Services / Wedding Entertainment,Entertainment,"Media, Publishing & Entertainment",90010,Performing arts
-Rugby,Sports,Hospitality,93120,Activities of sport clubs
+Rugby,Sports,Public Sector & Government,93120,Activities of sport clubs
 Investment / Trading Platform,Financial Services,Financial Services,66190,Activities auxiliary to financial intermediation n.e.c.
 Philatelic Auctions,Auctions,Retail,47620,Retail sale of newspapers and stationery in specialised stores
 Literary and Cultural Heritage,Charity / Cultural Heritage,"Media, Publishing & Entertainment",90010,Performing arts
@@ -3948,11 +3948,11 @@ Car Club / Enthusiast Club,Automotive,Public Sector & Government,94990,Activitie
 Auction House / House Clearance / Probate,Auctioneering,Transportation & Logistics,49420,Removal services
 Property Lettings,Real Estate,Real Estate,68209,Other letting and operating of own or leased real estate
 Fine Art and Antiques,Auction House,"Media, Publishing & Entertainment",47781,Retail sale in commercial art galleries
-Walking / Rambling,Charity / Outdoor Recreation,Hospitality,93199,Other sports activities
+Walking / Rambling,Charity / Outdoor Recreation,Public Sector & Government,93199,Other sports activities
 Charity Shop,Charity / Retail,Retail,47799,Retail sale of other second-hand goods in stores (not incl. antiques)
 Sports Memorabilia,Auctions,Retail,47791,Retail sale of antiques including antique books in stores
 Walking Group,Charity / Walking,Consumer Goods & Services,32990,Other manufacturing n.e.c.
-Boating / Residential Boaters Association,Non-profit / Association,Hospitality,93199,Other sports activities
+Boating / Residential Boaters Association,Non-profit / Association,Public Sector & Government,93199,Other sports activities
 Taxi Services,Transportation,Transportation & Logistics,49320,Taxi operation
 Social Club / Entertainment,Hospitality,Hospitality,56301,Licenced clubs
 Auctioneers,Auctions,Professional Services,82990,Other business support service activities n.e.c.
@@ -4079,7 +4079,7 @@ Craft Beer Brewing & Retail,Beverage / Craft Beer,Consumer Goods & Services,1105
 Genomics / DNA Sequencing,Biotechnology,Manufacturing & Industrials,72110,Research and experimental development on biotechnology
 Nanopore sequencing / Genomics,Biotechnology,Manufacturing & Industrials,72110,Research and experimental development on biotechnology
 Blockchain & Web3 Technologies,Blockchain,Information Technology,62090,Other information technology service activities
-Marine / Leisure,Boating / Yacht Club,Hospitality,93199,Other sports activities
+Marine / Leisure,Boating / Yacht Club,Public Sector & Government,93199,Other sports activities
 Cricket Books and Memorabilia,Books and Memorabilia,"Media, Publishing & Entertainment",47791,Retail sale of antiques including antique books in stores
 Brand Strategy & Design,Brand Consultancy,Marketing & Advertising,70210,Public relations and communications activities
 Mechanical and Electrical Design,Building Services Consulting Engineers,Manufacturing & Industrials,71121,Engineering design activities for industrial process and production
@@ -4093,7 +4093,7 @@ Business Rates Appeals / Rating Consultancy,Business Services,Professional Servi
 Business Valuation / M&A Advisory,Business Services,Professional Services,82990,Other business support service activities n.e.c.
 Healthcare and Professional Practice Valuation,Business Valuation / Accounting,Professional Services,74909,"Other professional, scientific and technical activities n.e.c."
 Online Business Valuation,Business Valuation / M&A,Professional Services,82990,Other business support service activities n.e.c.
-District Association / Touring Holidays,Camping & Caravanning,Hospitality,79120,Tour operator activities
+District Association / Touring Holidays,Camping & Caravanning,Transportation & Logistics,79120,Tour operator activities
 Caving Club / Mining,Caving and Mining,Construction & Materials,8990,Other mining and quarrying n.e.c.
 Bilateral Trade and Business Relations,Chamber of Commerce,Manufacturing & Industrials,46190,Agents involved in the sale of a variety of goods
 Membership Organisation,Chamber of Commerce,Professional Services,94110,Activities of business and employers membership organisations
@@ -4123,8 +4123,8 @@ Second-hand Fashion,Charity Retail,Retail,47799,Retail sale of other second-hand
 Walking Charity,Charity / Walking,Public Sector & Government,88990,Other social work activities without accommodation n.e.c.
 Amateur Sports / Recreation,Chess Club,Public Sector & Government,93120,Activities of sport clubs
 Children's Holiday Club / Out of School Care,Childcare,Education,85590,Other education n.e.c.
-Holiday Clubs & Summer Camps,Childcare,Hospitality,93290,Other amusement and recreation activities n.e.c.
-Heritage Conservation,Civic Society / Heritage,Hospitality,91030,Operation of historical sites and buildings and similar visitor attractions
+Holiday Clubs & Summer Camps,Childcare,Education,93290,Other amusement and recreation activities n.e.c.
+Heritage Conservation,Civic Society / Heritage,Public Sector & Government,91030,Operation of historical sites and buildings and similar visitor attractions
 Third-party grading services for pop culture collectibles,Collectibles Grading and Certification,Professional Services,74909,"Other professional, scientific and technical activities n.e.c."
 Autographs & Signed Memorabilia,Collectibles / Memorabilia,Retail,47791,Retail sale of antiques including antique books in stores
 Machinery Sales & Asset Disposal,Commercial Machinery Auctions,Manufacturing & Industrials,46690,Wholesale of other machinery and equipment
@@ -4153,10 +4153,10 @@ Basketry,Crafts,Manufacturing & Industrials,16290,"Manufacture of other products
 Branding and Design,Creative Agency,Marketing & Advertising,73110,Advertising agencies
 "Digital, Creative and Media",Creative Industries,Marketing & Advertising,59112,Video production activities
 Membership Network,Creative Industries,Telecommunications,61100,Wired telecommunications activities
-Snooker and Pool Venue,Cue Sports / Entertainment,Hospitality,93290,Other amusement and recreation activities n.e.c.
+Snooker and Pool Venue,Cue Sports / Entertainment,"Media, Publishing & Entertainment",93290,Other amusement and recreation activities n.e.c.
 Amateur Dancesport,Dance / Dancesport,"Media, Publishing & Entertainment",90010,Performing arts
 Dance Teachers Association,Dance Education,Education,85520,Cultural education
-Short-term rental / Airbnb analytics,Data & Analytics,Hospitality,55900,Other accommodation
+Short-term rental / Airbnb analytics,Data & Analytics,Information Technology,55900,Other accommodation
 Defence Technology,Defence and Security,Manufacturing & Industrials,30400,Manufacture of military fighting vehicles
 Digital Experience and Marketing,Digital Agency,Information Technology,73110,Advertising agencies
 Domain Backordering,Domain Services,Transportation & Logistics,82990,Other business support service activities n.e.c.
@@ -4188,7 +4188,7 @@ Social Club / Music Venue,Entertainment,Hospitality,56301,Licenced clubs
 Wedding DJ & Photo Booth Hire,Entertainment,"Media, Publishing & Entertainment",90010,Performing arts
 Wedding & Event Entertainment,Entertainment,"Media, Publishing & Entertainment",90010,Performing arts
 Wedding & Event Services,Entertainment,Professional Services,82302,Activities of conference organisers
-Esports Agency / Consultancy,Esports,Hospitality,93199,Other sports activities
+Esports Agency / Consultancy,Esports,"Media, Publishing & Entertainment",93199,Other sports activities
 Luxury Events,Event Production,Professional Services,82302,Activities of conference organisers
 Car Shows & Camping,Events,Professional Services,82302,Activities of conference organisers
 Car Shows & Festivals,Events,Professional Services,82302,Activities of conference organisers
@@ -4232,22 +4232,22 @@ Kosher Catering & Fine Dining,Food & Beverage,Hospitality,56210,Event catering a
 Online Food and Grocery Delivery Marketplace,Food Delivery / On-demand Delivery,Consumer Goods & Services,56103,Take-away food shops and mobile food stands
 Amateur/Community Football Club,Football,Public Sector & Government,93120,Activities of sport clubs
 "Bath, Body & Home Fragrance",Fragrance / Perfumery,Consumer Goods & Services,47750,Retail sale of cosmetic and toilet articles in specialised stores
-Freemasonry,Fraternal / Charitable Organisation,Hospitality,94910,Activities of religious organisations
+Freemasonry,Fraternal / Charitable Organisation,Public Sector & Government,94910,Activities of religious organisations
 Fraternal Organization,Freemasonry,Public Sector & Government,94990,Activities of other membership organisations n.e.c.
-Masonic Organisation,Freemasonry,Hospitality,94910,Activities of religious organisations
+Masonic Organisation,Freemasonry,Public Sector & Government,94910,Activities of religious organisations
 Prize provider for events and fundraising,Fundraising / Charity,Public Sector & Government,82990,Other business support service activities n.e.c.
 Association,Gift Card Industry,Public Sector & Government,94990,Activities of other membership organisations n.e.c.
-Golf Club,Golf,Hospitality,93110,Operation of sports facilities
-Group Travel Organisation,Group Travel / Tourism,Hospitality,79120,Tour operator activities
+Golf Club,Golf,"Media, Publishing & Entertainment",93110,Operation of sports facilities
+Group Travel Organisation,Group Travel / Tourism,Transportation & Logistics,79120,Tour operator activities
 Historic Venue Hire and Charity,Guild / Charity / Venue Hire,Professional Services,68209,Other letting and operating of own or leased real estate
 Vehicle Safety Systems,Haulage / Road Transport Safety,Professional Services,80200,Security systems service activities
 Fitness / Yoga Studio,Health and Wellness,Healthcare,96040,Physical well-being activities
 Dental Services,Healthcare,Healthcare,86230,Dental practice activities
 Infection / Infectious Diseases,Healthcare,Healthcare,86900,Other human health activities
 Natural Food & Supplements,Health & Wellness,Consumer Goods & Services,10890,Manufacture of other food products n.e.c.
-Historic Preservation Society,Heritage / Charity,Hospitality,91030,Operation of historical sites and buildings and similar visitor attractions
+Historic Preservation Society,Heritage / Charity,Public Sector & Government,91030,Operation of historical sites and buildings and similar visitor attractions
 Charitable Trust,Heritage / Civic Society,Public Sector & Government,94990,Activities of other membership organisations n.e.c.
-Community Heritage Preservation,Heritage / Civic Society,Hospitality,91030,Operation of historical sites and buildings and similar visitor attractions
+Community Heritage Preservation,Heritage / Civic Society,Public Sector & Government,91030,Operation of historical sites and buildings and similar visitor attractions
 Holiday Home Rentals,Holiday Lettings / Accommodation,Real Estate,55209,Other holiday and other collective accommodation
 Holiday Cottage Rentals,Holiday Lettings / Property Management,Hospitality,55209,Other holiday and other collective accommodation
 "Double Glazing / Windows, Doors and Conservatories",Home Improvement,Construction & Materials,43342,Glazing
@@ -4316,11 +4316,11 @@ Law Firm,Legal Services,Professional Services,69109,Activities of patent and cop
 Property Auction Legal Services,Legal Services,Professional Services,69102,Solicitors
 Solicitors,Legal Services,Professional Services,69102,Solicitors
 "Health, Fitness & Wellbeing",Leisure,Healthcare,86900,Other human health activities
-Snooker and Pool Club,Leisure,Hospitality,93290,Other amusement and recreation activities n.e.c.
+Snooker and Pool Club,Leisure,Public Sector & Government,93290,Other amusement and recreation activities n.e.c.
 Sports Club,Leisure,Public Sector & Government,93120,Activities of sport clubs
 Working Men's Club / Social Club,Leisure,Public Sector & Government,94990,Activities of other membership organisations n.e.c.
-Cue Sports / Snooker & Pool Club,Leisure & Entertainment,Hospitality,93290,Other amusement and recreation activities n.e.c.
-Snooker & Pool Club / Sports Bar,Leisure & Entertainment,Hospitality,93290,Other amusement and recreation activities n.e.c.
+Cue Sports / Snooker & Pool Club,Leisure & Entertainment,Public Sector & Government,93290,Other amusement and recreation activities n.e.c.
+Snooker & Pool Club / Sports Bar,Leisure & Entertainment,Public Sector & Government,93290,Other amusement and recreation activities n.e.c.
 Craftsmanship / Charity,Livery Company,Public Sector & Government,88990,Other social work activities without accommodation n.e.c.
 "Grant-making, Education, Philanthropy",Livery Company / Philanthropy,Public Sector & Government,88990,Other social work activities without accommodation n.e.c.
 "Livestock Auctioneering, Land Agency, Deadweight Tracking",Livestock Marketing / Auctioneering,Agriculture & Farming,1629,Support activities for animal production (other than farm animal boarding and care) n.e.c.
@@ -4353,7 +4353,7 @@ Motorcycling / Recreation,Motorcycle Club,Retail,45400,"Sale, maintenance and re
 Land Rover Club,Motorsport / Automotive Club,Public Sector & Government,94990,Activities of other membership organisations n.e.c.
 4x4 Off-road Club,Motorsport / Off-road,Public Sector & Government,94990,Activities of other membership organisations n.e.c.
 Aukcje samochodowe / import pojazdów,Motoryzacja,Manufacturing & Industrials,46900,Non-specialised wholesale trade
-Children's Story Museum,Museum / Culture,Hospitality,91020,Museums activities
+Children's Story Museum,Museum / Culture,"Media, Publishing & Entertainment",91020,Museums activities
 DJ Music Pool / Music Curation,Music,"Media, Publishing & Entertainment",90010,Performing arts
 DJ Music Service,Music,"Media, Publishing & Entertainment",90010,Performing arts
 Musician,Music & Audio,"Media, Publishing & Entertainment",90010,Performing arts
@@ -4379,8 +4379,8 @@ Coin Auction House,Numismatics,Retail,47791,Retail sale of antiques including an
 Coin Auctions,Numismatics / Auctions,Retail,47791,Retail sale of antiques including antique books in stores
 Nutrition complète / Aliments à base de plantes,Nutrition / Alimentation,Consumer Goods & Services,10890,Manufacture of other food products n.e.c.
 Online Casino / Slot,Online Gambling / Betting,"Media, Publishing & Entertainment",92000,Gambling and betting activities
-Canoeing and Kayaking,Outdoor Recreation,Hospitality,93199,Other sports activities
-Canoeing and Outdoor Activities,Outdoor Recreation,Hospitality,93199,Other sports activities
+Canoeing and Kayaking,Outdoor Recreation,Public Sector & Government,93199,Other sports activities
+Canoeing and Outdoor Activities,Outdoor Recreation,Public Sector & Government,93199,Other sports activities
 Paiements bancaires directs / Prélèvements,Paiements / Fintech,Financial Services,64191,Banks
 Valuation / Property,Panel Management,Professional Services,74902,Quantity surveying activities
 Membership Payment Management / Revenue Collection,Payment Services,Financial Services,62090,Other information technology service activities
@@ -4503,13 +4503,13 @@ Online Property Auctions,Real Estate / Property Auctions,Information Technology,
 Online Property Auctions & Bidding Platform,Real Estate / Property Auctions,Information Technology,63120,Web portals
 Property Auctioneering,Real Estate / Property Auctions,Real Estate,68209,Other letting and operating of own or leased real estate
 Bowling and Social Club,Recreation / Social Club,"Media, Publishing & Entertainment",93290,Other amusement and recreation activities n.e.c.
-Bridge Club,Recreation,Hospitality,93199,Other sports activities
-Bridge Club / Card Games,Recreation,Hospitality,93199,Other sports activities
-Cue Sports / Pool & Snooker,Recreation,Hospitality,93290,Other amusement and recreation activities n.e.c.
-Sailing and Paddlesport Club,Recreation,Hospitality,93199,Other sports activities
-Snooker Club / Games Centre,Recreation,Hospitality,93290,Other amusement and recreation activities n.e.c.
-Social Club / Leisure,Recreation,Hospitality,56301,Licenced clubs
-Yacht Club / Sailing & Rowing,Recreation,Hospitality,93199,Other sports activities
+Bridge Club,Recreation,Public Sector & Government,93199,Other sports activities
+Bridge Club / Card Games,Recreation,Public Sector & Government,93199,Other sports activities
+Cue Sports / Pool & Snooker,Recreation,Public Sector & Government,93290,Other amusement and recreation activities n.e.c.
+Sailing and Paddlesport Club,Recreation,Public Sector & Government,93199,Other sports activities
+Snooker Club / Games Centre,Recreation,Public Sector & Government,93290,Other amusement and recreation activities n.e.c.
+Social Club / Leisure,Recreation,Public Sector & Government,56301,Licenced clubs
+Yacht Club / Sailing & Rowing,Recreation,Public Sector & Government,93199,Other sports activities
 Clothes Recycling,Recycling / Charity,Retail,38320,Recovery of sorted materials
 Moving Services,Removals and Storage,Consumer Goods & Services,49420,Removal services
 Community / Neighbourhood Association,Residents Association,Real Estate,68201,Renting and operating of Housing Association real estate
@@ -4541,20 +4541,20 @@ Zero Waste / Sustainable Retail,Retail,Retail,38320,Recovery of sorted materials
 Jewellers - Goldsmiths - Valuers,Retail Jewellery,Manufacturing & Industrials,32120,Manufacture of jewellery and related articles
 Supported and Independent Living,Retirement Housing and Care,Real Estate,68201,Renting and operating of Housing Association real estate
 "Land Agency, Estate Agency, Valuation, Planning",Rural Chartered Surveying,Real Estate,68310,Real estate agencies
-Sailing Club,Sailing / Marine,Hospitality,93199,Other sports activities
+Sailing Club,Sailing / Marine,Public Sector & Government,93199,Other sports activities
 Dinghy Sailing,Sailing / Yacht Club,Consumer Goods & Services,30120,Building of pleasure and sporting boats
 Recreational Sailing,Sailing / Yacht Club,Education,85510,Sports and recreation education
 Recreational Sailing and RYA Training,Sailing / Yacht Club,Education,85510,Sports and recreation education
 Watersports and Sailing Training,Sailing / Yacht Club,Education,85510,Sports and recreation education
-Water Sports / Sailing Club,Sailing / Yacht Club,Hospitality,93199,Other sports activities
-Yacht Club,Sailing / Yacht Club,Hospitality,93199,Other sports activities
+Water Sports / Sailing Club,Sailing / Yacht Club,Public Sector & Government,93199,Other sports activities
+Yacht Club,Sailing / Yacht Club,Public Sector & Government,93199,Other sports activities
 Yacht Racing Association,Sailing / Yacht Racing,Transportation & Logistics,52220,Service activities incidental to water transportation
 Natural History,Scientific Society,Professional Services,72200,Research and experimental development on social sciences and humanities
 Investment / Financial Services,Securities,Financial Services,69203,Tax consultancy
 International Securities Associations,Securities / Capital Markets,Public Sector & Government,94110,Activities of business and employers membership organisations
 Conservative Club / Private Members Club,Social Club,Public Sector & Government,94990,Activities of other membership organisations n.e.c.
-Members Club / Snooker Club,Social Club,Hospitality,93290,Other amusement and recreation activities n.e.c.
-Snooker / Leisure,Social Club,Hospitality,93290,Other amusement and recreation activities n.e.c.
+Members Club / Snooker Club,Social Club,Public Sector & Government,93290,Other amusement and recreation activities n.e.c.
+Snooker / Leisure,Social Club,Public Sector & Government,93290,Other amusement and recreation activities n.e.c.
 Village Club / Working Men's Club,Social Club,Public Sector & Government,94990,Activities of other membership organisations n.e.c.
 Village Social Club,Social Club,Public Sector & Government,94990,Activities of other membership organisations n.e.c.
 Working Men's Club,Social Club,Public Sector & Government,94990,Activities of other membership organisations n.e.c.
@@ -4569,19 +4569,19 @@ Whisky,Spirits,Consumer Goods & Services,11010,"Distilling, rectifying and blend
 Community Engagement / Charity,"Sport, Education and Training",Public Sector & Government,94990,Activities of other membership organisations n.e.c.
 Amateur Football,Sports,Public Sector & Government,93120,Activities of sport clubs
 Amateur Football Club,Sports,Public Sector & Government,93120,Activities of sport clubs
-Amateur Rugby,Sports,Hospitality,93120,Activities of sport clubs
-Canoeing / Paddling,Sports,Hospitality,93199,Other sports activities
-Chess,Sports,Hospitality,93199,Other sports activities
-Cricket,Sports,Hospitality,93199,Other sports activities
+Amateur Rugby,Sports,Public Sector & Government,93120,Activities of sport clubs
+Canoeing / Paddling,Sports,Public Sector & Government,93199,Other sports activities
+Chess,Sports,Public Sector & Government,93199,Other sports activities
+Cricket,Sports,Public Sector & Government,93199,Other sports activities
 Football (Grassroots Football Club),Sports,Public Sector & Government,93120,Activities of sport clubs
 Gaelic Athletic Club (GAC),Sports,Public Sector & Government,93120,Activities of sport clubs
 Indoor Skittles League,Sports,"Media, Publishing & Entertainment",93199,Other sports activities
-Pool / Billiards,Sports,Hospitality,93290,Other amusement and recreation activities n.e.c.
-Rugby League,Sports,Hospitality,93120,Activities of sport clubs
+Pool / Billiards,Sports,Public Sector & Government,93290,Other amusement and recreation activities n.e.c.
+Rugby League,Sports,Public Sector & Government,93120,Activities of sport clubs
 Tenpin Bowling / Sports Governing Body,Sports,Public Sector & Government,93120,Activities of sport clubs
 Community Club,Sports and Social Club,Public Sector & Government,94990,Activities of other membership organisations n.e.c.
-Yacht Club / Watersports,Sports & Recreation,Hospitality,93199,Other sports activities
-Community Sports and Social Facilities,Sports & Social Club,Hospitality,93290,Other amusement and recreation activities n.e.c.
+Yacht Club / Watersports,Sports & Recreation,Public Sector & Government,93199,Other sports activities
+Community Sports and Social Facilities,Sports & Social Club,Public Sector & Government,93290,Other amusement and recreation activities n.e.c.
 Members Club / Bowls Club,Sports & Social Club,Public Sector & Government,94990,Activities of other membership organisations n.e.c.
 Sports Club / Function Hire / Licensed Bar,Sports & Social Club,Public Sector & Government,93120,Activities of sport clubs
 Stamp Dealer Services,Stamp Auctions,Retail,47620,Retail sale of newspapers and stationery in specialised stores
@@ -4600,8 +4600,8 @@ Scientific Instruments / High Technology,Technology,Healthcare,26511,"Manufactur
 Mobile Number Retail,Telecommunications,Information Technology,62090,Other information technology service activities
 Dramatic Society / Student Theatre,Theatre,"Media, Publishing & Entertainment",90010,Performing arts
 Professional Membership Organisation,Tourism,Public Sector & Government,94110,Activities of business and employers membership organisations
-Tourism Association,Tourism,Hospitality,79901,Activities of tourist guides
-"Tourism, Leisure and Hospitality",Tourism,Hospitality,93110,Operation of sports facilities
+Tourism Association,Tourism,Public Sector & Government,79901,Activities of tourist guides
+"Tourism, Leisure and Hospitality",Tourism,"Media, Publishing & Entertainment",93110,Operation of sports facilities
 Bilateral Trade,Trade and Business Council,Manufacturing & Industrials,46190,Agents involved in the sale of a variety of goods
 Baking Industry,Trade Association,Manufacturing & Industrials,10710,Manufacture of bread; manufacture of fresh pastry goods and cakes
 Bread and Bakery Industry,Trade Association,Manufacturing & Industrials,10710,Manufacture of bread; manufacture of fresh pastry goods and cakes
@@ -4615,7 +4615,7 @@ Taxi / Passenger Services,Transportation,Transportation & Logistics,49320,Taxi o
 Taxi / Private Hire,Transportation,Transportation & Logistics,49320,Taxi operation
 Vehicle Transport / Car Delivery Marketplace,Transportation,Transportation & Logistics,49410,Freight transport by road
 Professional Association / Membership,Travel,Public Sector & Government,94110,Activities of business and employers membership organisations
-Rail and Bus Ticketing,Travel,Hospitality,79909,Other reservation service activities n.e.c.
+Rail and Bus Ticketing,Travel,Transportation & Logistics,79909,Other reservation service activities n.e.c.
 Specialist Travel Association,Travel,Public Sector & Government,94110,Activities of business and employers membership organisations
 Travel Auctions / Social Enterprise,Travel,Public Sector & Government,82990,Other business support service activities n.e.c.
 Travel Club / Membership,Travel,Public Sector & Government,94990,Activities of other membership organisations n.e.c.
@@ -4639,7 +4639,7 @@ Automotive Auction House,Vehicle Auctions,Automotive,45190,Sale of other motor v
 Vehicle De-fleet and Remarketing,Vehicle Auctions,Transportation & Logistics,52219,"Other service activities incidental to land transportation, n.e.c."
 Motor Trade Auctions,Vehicle Auctions / Remarketing,Automotive,45112,Sale of used cars and light motor vehicles
 Games Publishing and Development,Video Games,Information Technology,58210,Publishing of computer games
-"Sailing, Cruising, Paddlesports, Motor Boating",Water Sports / Yacht Club,Hospitality,93199,Other sports activities
+"Sailing, Cruising, Paddlesports, Motor Boating",Water Sports / Yacht Club,Public Sector & Government,93199,Other sports activities
 Wedding DJ & Master of Ceremonies,Wedding Entertainment,"Media, Publishing & Entertainment",90010,Performing arts
 Online Auctions / Spirits,Whisky Auction,Information Technology,63120,Web portals
 Rare and Collectable Whisky,Whisky Auction,Financial Services,11010,"Distilling, rectifying and blending of spirits"
@@ -4647,9 +4647,9 @@ Cask Auctions,Whisky / Spirits,Consumer Goods & Services,46342,"Wholesale of win
 Wine Auction Marketplace,Wine & Spirits,Consumer Goods & Services,46342,"Wholesale of wine, beer, spirits and other alcoholic beverages"
 Fine Wine Auction,Wine & Spirits / Auction,Consumer Goods & Services,46342,"Wholesale of wine, beer, spirits and other alcoholic beverages"
 Fine Wine Auctioneering,Wine & Spirits / Auctions,Consumer Goods & Services,46342,"Wholesale of wine, beer, spirits and other alcoholic beverages"
-Sailing / Marine,Yacht Club,Hospitality,93199,Other sports activities
-Boating and Sailing Club,Yacht Club / Sailing,Hospitality,93199,Other sports activities
-Recreational Boating,Yacht Club / Sailing,Hospitality,93199,Other sports activities
+Sailing / Marine,Yacht Club,Public Sector & Government,93199,Other sports activities
+Boating and Sailing Club,Yacht Club / Sailing,Public Sector & Government,93199,Other sports activities
+Recreational Boating,Yacht Club / Sailing,Public Sector & Government,93199,Other sports activities
 "Sailing, Cruising, Racing",Yacht Club / Sailing,Education,85510,Sports and recreation education
 Business and Management Education,Academic / Management Research,Education,85410,Post-secondary non-tertiary education
 Share Valuation,Accountancy,Financial Services,64999,Financial intermediation not elsewhere classified
@@ -4664,7 +4664,7 @@ Livestock Marketing & Auctions,Agriculture,Agriculture & Farming,1629,Support ac
 Livestock Markets / Auctioneering,Agriculture,Agriculture & Farming,1629,Support activities for animal production (other than farm animal boarding and care) n.e.c.
 Livestock Markets & Auctions,Agriculture / Livestock Auctions,Agriculture & Farming,1629,Support activities for animal production (other than farm animal boarding and care) n.e.c.
 Charity / Naval Alumni,Alumni Association,Public Sector & Government,94990,Activities of other membership organisations n.e.c.
-Angling Federation,Angling/Fishing,Hospitality,93199,Other sports activities
+Angling Federation,Angling/Fishing,Public Sector & Government,93199,Other sports activities
 Antique Valuation and Sales,Antiques,Professional Services,74909,"Other professional, scientific and technical activities n.e.c."
 Valuations and Sales,Antiques,Professional Services,82990,Other business support service activities n.e.c.
 Antique Appraisals and Valuations,Antiques and Jewellery,Professional Services,74909,"Other professional, scientific and technical activities n.e.c."
@@ -4738,3 +4738,7 @@ Operators of apartment buildings,Real Estate,Real Estate,68310,Real estate agenc
 Eating Places,Restaurants & Leisure,Hospitality,56101,Licenced restaurants
 Computer Services — Custom Computer Programming Services,Web Development,Information Technology,62090,Other information technology service activities
 Periodicals,Automotive Services,"Media, Publishing & Entertainment",58142,Publishing of consumer and business journals and periodicals
+Car Auctions,Automobiles,Automotive,45190,Sale of other motor vehicles
+Auctioneers & Valuers,Valuation Services,Professional Services,82990,Other business support service activities n.e.c.
+Country Health Clubs,Fitness,Healthcare,86900,Other human health activities
+"Health Clubs, Gymnasiums & Beauty Centres",Fitness,Healthcare,93130,Fitness facilities

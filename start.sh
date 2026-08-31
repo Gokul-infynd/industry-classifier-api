@@ -1,30 +1,43 @@
 #!/bin/bash
-# Starts the API under PM2. Kills anything already bound to the target port
-# first (a crashed/orphaned prior run, a manual `uvicorn` invocation, etc.)
-# so this is always safe to re-run, then replaces any existing PM2-managed
-# instance of this app rather than spawning a duplicate under a new id.
+# Starts BOTH services under PM2:
+#   industry-classifier-api    -- the classification API (port 2000)
+#   industry-classifier-admin  -- the Streamlit admin panel (port 8501)
+# Kills anything already bound to the target ports first (a crashed/orphaned
+# prior run, a manual `uvicorn`/`streamlit` invocation, etc.) so this is
+# always safe to re-run, then replaces any existing PM2-managed instances
+# rather than spawning duplicates under new ids.
 set -e
 cd "$(dirname "$0")"
 
 APP_NAME="industry-classifier-api"
+ADMIN_NAME="industry-classifier-admin"
 PORT="${APP_PORT:-2000}"
+ADMIN_PORT="${ADMIN_PORT:-8501}"
 
-echo "Checking for existing process on port $PORT..."
-PIDS=$(lsof -ti tcp:"$PORT" 2>/dev/null || true)
-if [ -n "$PIDS" ]; then
-  echo "Killing existing process(es) on port $PORT: $PIDS"
-  kill -9 $PIDS 2>/dev/null || true
-  sleep 1
-fi
+for name in "$APP_NAME" "$ADMIN_NAME"; do
+  pm2 delete "$name" >/dev/null 2>&1 || true
+done
 
-pm2 delete "$APP_NAME" >/dev/null 2>&1 || true
+for port in "$PORT" "$ADMIN_PORT"; do
+  echo "Checking for existing process on port $port..."
+  PIDS=$(lsof -ti tcp:"$port" 2>/dev/null || true)
+  if [ -n "$PIDS" ]; then
+    echo "Killing existing process(es) on port $port: $PIDS"
+    kill -9 $PIDS 2>/dev/null || true
+    sleep 1
+  fi
+done
 
 mkdir -p logs
 pm2 start ecosystem.config.js
-pm2 save
+# Persist the process list for `pm2 resurrect`/startup -- best-effort only:
+# the apps keep running even if saving the dump fails (e.g. read-only HOME).
+pm2 save || true
 
 echo ""
-echo "Started '$APP_NAME' on port $PORT under PM2."
-echo "  ./logs.sh     tail logs"
-echo "  ./stop.sh     stop and remove from PM2"
-echo "  ./restart.sh  full stop + port-clean + start"
+echo "Started under PM2:"
+echo "  API     '$APP_NAME'   on port $PORT        -> ./logs.sh"
+echo "  Admin   '$ADMIN_NAME' on port $ADMIN_PORT   -> ./logs.sh admin"
+echo ""
+echo "  ./stop.sh     stop and remove both from PM2"
+echo "  ./restart.sh  full stop + port-clean + start of both"

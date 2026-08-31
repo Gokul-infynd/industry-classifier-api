@@ -285,6 +285,18 @@ wheels = [
 ]
 
 [[package]]
+name = "country-named-entity-recognition"
+version = "1.0.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pycountry" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/df/4e/934faa310196683b64a94ed17160aad1ca69bfe19e64a9e14d033c128dd1/country_named_entity_recognition-1.0.2.tar.gz", hash = "sha256:136f8be97ae7519058e4bb06b78d1c405e0d106131c6ded696cf9ff6050be061", size = 22784, upload-time = "2025-09-09T13:46:06.985Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/26/90/281a16e1787d450350ed07125d7e896c9df4e89c6cac3454cb412afdb44e/country_named_entity_recognition-1.0.2-py3-none-any.whl", hash = "sha256:cc545e5aea1371509e3b35d2e4e90e47826a88fefd70da01b9d5cf4f1a705058", size = 13611, upload-time = "2025-09-09T13:46:05.876Z" },
+]
+
+[[package]]
 name = "cuda-bindings"
 version = "13.3.1"
 source = { registry = "https://pypi.org/simple" }
@@ -712,6 +724,7 @@ name = "industry-classifier-api"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "country-named-entity-recognition" },
     { name = "en-core-web-sm" },
     { name = "fastapi" },
     { name = "optuna" },
@@ -725,6 +738,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "country-named-entity-recognition", specifier = ">=1.0.2" },
     { name = "en-core-web-sm", url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" },
     { name = "fastapi", specifier = ">=0.141.1" },
     { name = "optuna", specifier = ">=4.9.0" },
@@ -1249,6 +1263,15 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/d8/bc/6d6c7ba8709c85f8f2c390b2b118d6fb08a783676a572271851bf45a7d22/protobuf-7.35.1-cp310-abi3-win32.whl", hash = "sha256:353652e4efd0bca5b5fc2656abf8307ef351f0cf938c9eba09f0e09c20a25c30", size = 428945, upload-time = "2026-06-11T21:55:37.034Z" },
     { url = "https://files.pythonhosted.org/packages/0a/19/8d0cb6f20a1ef7b18f1c8986ad5783f22f84cce39c6ce9a6e645ea55192e/protobuf-7.35.1-cp310-abi3-win_amd64.whl", hash = "sha256:230a75ddfc2de4806e56696ce9640c1cdfdb6543b7cfce98d42a4c0a0e7bdb87", size = 439996, upload-time = "2026-06-11T21:55:38.123Z" },
     { url = "https://files.pythonhosted.org/packages/19/c7/5f7c636ec43e0c545e28d1f1db71990108306f7bdcb89f069ba97e428e7f/protobuf-7.35.1-py3-none-any.whl", hash = "sha256:4bc97768d8fe4ad6743c8a19403e314511ed9f6d13205b687e52421c023ac1b9", size = 171659, upload-time = "2026-06-11T21:55:39.155Z" },
+]
+
+[[package]]
+name = "pycountry"
+version = "26.2.16"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/de/1d/061b9e7a48b85cfd69f33c33d2ef784a531c359399ad764243399673c8f5/pycountry-26.2.16.tar.gz", hash = "sha256:5b6027d453fcd6060112b951dd010f01f168b51b4bf8a1f1fc8c95c8d94a0801", size = 7711342, upload-time = "2026-02-17T03:42:52.367Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/9c/42/7703bd45b62fecd44cd7d3495423097e2f7d28bc2e99e7c1af68892ab157/pycountry-26.2.16-py3-none-any.whl", hash = "sha256:115c4baf7cceaa30f59a4694d79483c9167dbce7a9de4d3d571c5f3ea77c305a", size = 8044600, upload-time = "2026-02-17T03:42:49.777Z" },
 ]
 
 [[package]]

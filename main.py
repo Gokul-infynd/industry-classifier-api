@@ -2,7 +2,8 @@
 Industry Classifier API
 
 Single-file FastAPI server: POST {"content": "..."} with a paragraph of
-text, get back the predicted sector / industry / sub_industry.
+text, get back the predicted sector / industry / sub_industry plus the
+country detected from that same content.
 
 Pipeline (ported from the reference app, trimmed to exactly this path):
   1. Multi-Signal Structural keyword extraction -- NER + POS-regex Phrase
@@ -13,6 +14,11 @@ Pipeline (ported from the reference app, trimmed to exactly this path):
      of taxonomy rows (sub_industry/industry/sector); per-row scores are
      summed across keywords and the single highest-scoring row wins
      ("Top 1 Highest Cosine Score").
+  3. Country pipeline: the same "content" field is run through high-precision
+     country NER (the country-named-entity-recognition library -- ISO 3166-1
+     dictionary matching, not a spaCy GPE model, so city names don't
+     false-positive). Every detected country is returned with its alpha-2 /
+     alpha-3 codes in both single and bulk responses.
 
 Run:
     uv run uvicorn main:app --host 0.0.0.0 --port 8000
@@ -26,6 +32,7 @@ from contextlib import asynccontextmanager
 from typing import Any, Dict, List, Optional, Tuple
 
 import spacy
+from country_named_entity_recognition import find_countries
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
@@ -758,6 +765,63 @@ class TaxonomyVectorService:
 
 
 # =============================================================================
+# Country Detection (content pipeline)
+# =============================================================================
+
+# The library's case-insensitive mode (is_ignore_case=True) also matches the
+# English pronoun "us" as the United States -- scraped content is full of
+# "Contact us" / "Visit us" / "Email us". The library has no built-in way to
+# exclude it, so filter here: a match whose matched text is the 2-letter "us"
+# that is NOT written in uppercase in the source is treated as the pronoun,
+# not the country. Real mentions ("US", "USA", "U.S.", "United States",
+# "the us" written lowercase) still match; only bare lowercase "us"/"Us"
+# (which is overwhelmingly the pronoun in prose) is dropped.
+def _is_pronoun_us(match) -> bool:
+    group = match.group()
+    return group.lower() == "us" and not group.isupper()
+
+
+def detect_countries(text: Optional[str]) -> List[Dict[str, Any]]:
+    """
+    High-precision country NER over the same `content` the industry
+    classifier sees (scraped page text -- nav, footer, copyright lines and
+    body), using the country-named-entity-recognition library (matches text
+    against official ISO 3166-1 country variants and handles context
+    ambiguity -- e.g. "Georgia" the US state vs. Georgia the country --
+    without spaCy GPE city-name false positives).
+
+    Returns a list of unique countries in order of first mention, each as a
+    dict with the ISO alpha-2 / alpha-3 codes, official name, numeric code,
+    and the exact matched text span from the content. Empty list when no
+    content was supplied or no country was found.
+    """
+    if not text or not text.strip():
+        return []
+
+    matches = find_countries(text, is_ignore_case=True)
+    seen: set = set()
+    out = []
+    for country, match in matches:
+        if _is_pronoun_us(match):
+            continue
+        code = country.alpha_2
+        if code in seen:  # dedupe repeated mentions of the same country
+            continue
+        seen.add(code)
+        out.append({
+            "name": country.name,
+            "alpha_2": code,
+            "alpha_3": country.alpha_3,
+            "official_name": getattr(country, "official_name", "") or "",
+            "numeric": getattr(country, "numeric", "") or "",
+            "matched_text": match.group(),
+            "start": match.start(),
+            "end": match.end(),
+        })
+    return out
+
+
+# =============================================================================
 # FastAPI app
 # =============================================================================
 
@@ -824,6 +888,17 @@ class ClassificationDetails(BaseModel):
     n_scored_rows: int
 
 
+class CountryInfo(BaseModel):
+    name: str
+    alpha_2: str
+    alpha_3: str
+    official_name: str = ""
+    numeric: str = ""
+    matched_text: str = ""
+    start: int = -1
+    end: int = -1
+
+
 class ClassificationResponse(BaseModel):
     sector: str
     industry: str
@@ -837,6 +912,11 @@ class ClassificationResponse(BaseModel):
     resolution: str = "top1"
     # Relative margin between #1 and #2 (0 = exact tie).
     winner_margin: float = 0.0
+    # Country pipeline output from the same `content` field (ISO 3166-1
+    # NER). Primary country = first one detected; None when no country was
+    # found. All detected countries are in `countries`.
+    country: Optional[CountryInfo] = None
+    countries: List[CountryInfo] = []
     # Analysis/debug payload (keywords, hits, top matches, sector totals).
     # Present by default; null only when the request set include_details=false.
     details: Optional[ClassificationDetails] = None
@@ -861,6 +941,9 @@ class BulkClassificationResult(BaseModel):
     ambiguous: bool = True
     resolution: str = "top1"
     winner_margin: float = 0.0
+    # Country pipeline output per item (see ClassificationResponse.country).
+    country: Optional[CountryInfo] = None
+    countries: List[CountryInfo] = []
     details: Optional[ClassificationDetails] = None
     error: Optional[str] = None
 
@@ -870,19 +953,27 @@ def health() -> Dict[str, str]:
     return {"status": "ok"}
 
 
-def _run_classification(content: str, domain: Optional[str], include_details: bool) -> Dict[str, Any]:
+def _run_classification(content: str, domain: Optional[str],
+                        include_details: bool) -> Dict[str, Any]:
     """Shared single path for /classify and /classify/bulk: extract keywords,
-    match against the taxonomy, return the prediction dict."""
+    match against the taxonomy, run the country pipeline on the same
+    `content`, return the prediction dict (with country / countries fields)."""
     keyword_scores = extractor.extract(content, top_k=TOP_K_KEYWORDS, domain=domain)
-    return vector_service.classify(keyword_scores, top_k=TOP_K_VECTOR_MATCHES,
-                                   include_details=include_details)
+    result = vector_service.classify(keyword_scores, top_k=TOP_K_VECTOR_MATCHES,
+                                     include_details=include_details)
+    countries = detect_countries(content)
+    result["country"] = countries[0] if countries else None
+    result["countries"] = countries
+    return result
 
 
 @app.post("/classify", response_model=ClassificationResponse)
 def classify(payload: ClassifyRequest) -> ClassificationResponse:
     """Pass the paragraph of text to classify in the "content" field.
     Optionally pass "domain" for authoritative brand-token exclusion, and
-    "include_details": true for the debug/analysis payload."""
+    "include_details": true for the debug/analysis payload. The same
+    `content` also feeds the country pipeline (ISO 3166-1 NER) -- every
+    detected country is returned in country / countries."""
     content = (payload.content or "").strip()
     if not content:
         raise HTTPException(status_code=400, detail="'content' must be non-empty text.")
@@ -896,9 +987,10 @@ def classify_bulk(payload: List[BulkClassifyItem]) -> List[BulkClassificationRes
     Same as /classify, for a batch: pass a JSON array of {"domain": "...",
     "content": "..."} objects. "domain" is optional per item but recommended
     (see ClassifyRequest.domain) -- it's echoed back in each result so
-    callers can correlate responses to inputs by position or by domain. A
-    single malformed/empty item is reported with an "error" field rather
-    than failing the whole batch.
+    callers can correlate responses to inputs by position or by domain. The
+    country pipeline runs on each item's own `content`. A single
+    malformed/empty item is reported with an "error" field rather than
+    failing the whole batch.
     """
     results = []
     for item in payload:

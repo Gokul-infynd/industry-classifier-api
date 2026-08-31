@@ -16,3 +16,8 @@ models/
 # PM2 process logs
 logs/
 
+# Evaluation run artifacts (33MB caches; report.md / verdicts.csv stay tracked)
+evaluation
+
+# Admin panel local state (SQLite batch cursor, results, sync schedule)
+run/data/

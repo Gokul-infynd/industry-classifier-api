@@ -115,6 +115,19 @@ contribution = cosine_score × keyword_weight × curated_discount / rank
 
 Contributions are summed **per `sub_industry`** (not per full triple) across every keyword, and the sub-industry with the highest total wins. Its `industry` and `sector` are reported from whichever individual taxonomy row scored highest for it along the way.
 
+### Stage 3 — Country detection (content pipeline)
+
+Goal: answer "which country is this business based in?" — without the false positives a generic NER model produces on city names.
+
+The **same `content` field** that feeds the industry classifier is run through the **`country-named-entity-recognition`** library (ISO 3166-1 dictionary matching, not a spaCy GPE model). Scraped page text naturally carries the company's geography in its nav/footer/copyright lines ("© 2026 Enterprise Ltd. Registered office in London, UK."), so there's no separate footer input — one payload drives both pipelines. It matches the text against official country-name variants and resolves context ambiguity — e.g. "Georgia" the US state is *not* reported as the country Georgia, and city names ("London", "Berlin") never match unless they carry a country variant ("London, UK" → United Kingdom).
+
+Two refinements on top of the raw library output:
+
+- **Pronoun guard.** The library's case-insensitive mode matches the English word "us" as the United States — and scraped content is full of "Contact us" / "Email us" / "Visit us". A bare lowercase `us`/`Us` match is treated as the pronoun and dropped; real mentions (`US`, `USA`, `U.S.`, `United States`) still match.
+- **Deduplication.** Repeated mentions of the same country collapse to one entry, so `"UK"` and `"United Kingdom"` in the same content yield a single United Kingdom result.
+
+Every unique country is returned in `countries` (order of first mention) with ISO `alpha_2` / `alpha_3` codes, the official name, ISO numeric code, and the exact matched span; `country` holds the first one for convenience. No country found → both are empty/`null`, and the taxonomy pipeline is untouched.
+
 ---
 
 ## Taxonomy data
@@ -132,6 +145,8 @@ Contributions are summed **per `sub_industry`** (not per full triple) across eve
 The **20 sectors** are a fixed, closed vocabulary (`Agriculture & Farming`, `Automotive`, `Construction & Materials`, `Consumer Goods & Services`, `Education`, `Financial Services`, `Healthcare`, `Hospitality`, `Information Technology`, `Manufacturing & Industrials`, `Marketing & Advertising`, `Media, Publishing & Entertainment`, `Pharmaceuticals & Biotechnology`, `Professional Services`, `Public Sector & Government`, `Real Estate`, `Retail`, `Telecommunications`, `Transportation & Logistics`, `Utilities & Energy`). Industry and sub-industry are far more granular and open-ended.
 
 The CSV is regenerable: `scripts/clean_taxonomy.py` deduplicates near-identical names, remaps mislabelled sectors (e.g. gyms/fitness → `Healthcare`, not `Hospitality`), and drops junk rows, writing an audit trail to `dataset/cleanup_audit.csv`; `scripts/reindex_taxonomy.py` rebuilds the Qdrant collection from the (cleaned) CSV; `scripts/audit_taxonomy.py` reports remaining suspicious mappings.
+
+**Hospitality sector cleanup (2026).** 126 of the 285 `Hospitality` rows were mislabelled (sports clubs/venues, museums & attractions, travel agencies, freemasonry, childcare, analytics…). `scripts/fix_hospitality_sector.py` reassigns them using the classifier's own embedding model (`all-mpnet-base-v2`) matched against embedded sector prototypes, with a curated override table for the low-margin cases (following this file's conventions: sports clubs → `Public Sector & Government`, travel services → `Transportation & Logistics`, schools → `Education`, breweries → `Consumer Goods & Services`). Re-run with `--apply` after changing the overrides; the pre-fix file is backed up at `master_taxonomy_unique.csv.bak_fix`. Always `scripts/reindex_taxonomy.py` afterwards so the live index picks it up.
 
 **What actually gets embedded** for each row is not the bare `sub_industry` name — it's the name combined with its SIC description when one is available:
 
@@ -162,6 +177,8 @@ The bundled CSV is versioned in this repo — a fresh deploy needs no external d
 
 `domain`, when supplied, is ground truth for the site's own brand/self-reference tokens (see [Brand self-reference filtering](#stage-1--multi-signal-keyword-extraction)) — it's used directly instead of being guessed from the content. Recommended whenever the caller already knows it, since a domain mention isn't always present in scraped content. Junk placeholder values like `"string"` are ignored (they fall back to auto brand-detection).
 
+There is **no separate footer input**: the same `content` field drives both the industry classifier and the country pipeline (Stage 3 — see [Country detection](#stage-3--country-detection-content-pipeline)). Country NER runs over the full `content`, picking up the geography from nav/footer/copyright lines ("© 2026 Enterprise Ltd. Registered office in London, UK."). The detected countries are returned in the `country` / `countries` fields.
+
 The full analysis payload (`details`) is returned **by default** in both `/classify` and `/classify/bulk` — pass `"include_details": false` to get the lean response (smaller payloads for high-volume callers).
 
 **Response `200`**
@@ -175,6 +192,17 @@ The full analysis payload (`details`) is returned **by default** in both `/class
   "ambiguous": false,
   "resolution": "top1",
   "winner_margin": 0.31,
+  "country": {
+    "name": "United Kingdom",
+    "alpha_2": "GB",
+    "alpha_3": "GBR",
+    "official_name": "United Kingdom of Great Britain and Northern Ireland",
+    "numeric": "826",
+    "matched_text": "UK",
+    "start": 52,
+    "end": 54
+  },
+  "countries": [ { ...same shape as country... } ],
   "details": { ... }
 }
 ```
@@ -185,6 +213,11 @@ The four extra top-level fields are always present:
 - `ambiguous` — `true` when the top-2 margin is below `AMBIGUOUS_MARGIN` (5%): the answer is a near coin flip and should be treated as provisional.
 - `resolution` — how the winner was decided: `"top1"` (the highest-scoring sub_industry won outright), or `"sector_majority:<sector>"` (top-1 and top-2 were within `SECTOR_TIE_MARGIN` of each other *and* landed in different sectors, so the top-5 scored rows voted by sector and a strict majority sector picked the winner — see [Stage 2](#stage-2--vector-taxonomy-matching)).
 - `winner_margin` — relative margin between the #1 and #2 scored rows (`0` = exact tie, `1` = runner-up scored nothing).
+
+Country pipeline output (runs on the same `content` field):
+
+- `country` — the **first** country detected in the content (`null` when none found).
+- `countries` — every unique country detected, in order of first mention (content like "Offices in Dubai, UAE and London, UK" returns both). Each entry carries the ISO `alpha_2` / `alpha_3` codes, the official country name, the ISO `numeric` code, the exact `matched_text` from the content, and its character span (`start`/`end`).
 
 If no confident match is found for any field, that field is returned as `"Unknown"` rather than a guess.
 
@@ -231,28 +264,28 @@ If no confident match is found for any field, that field is returned as `"Unknow
 ```bash
 curl -X POST http://localhost:2000/classify \
   -H "Content-Type: application/json" \
-  -d '{"domain": "acme-manufacturing.com", "content": "We manufacture custom sheet metal fabrication parts, precision CNC machining, and welding services for the automotive and aerospace industries."}'
+  -d '{"domain": "acme-manufacturing.com", "content": "We manufacture custom sheet metal fabrication parts, precision CNC machining, and welding services for the automotive and aerospace industries. © 2026 Acme Manufacturing Ltd. Registered office in Birmingham, UK."}'
 ```
 
 ### `POST /classify/bulk`
 
-Same classification, for a batch. Request body is a JSON **array** (not wrapped in an object) of `{"domain": ..., "content": ...}` items — both fields optional at the schema level, so a malformed item doesn't reject the whole batch.
+Same classification, for a batch. Request body is a JSON **array** (not wrapped in an object) of `{"domain": ..., "content": ...}` items — both fields optional at the schema level, so a malformed item doesn't reject the whole batch. The country pipeline runs on each item's own `content`.
 
 **Request body**
 
 ```json
 [
-  { "domain": "acme-manufacturing.com", "content": "..." },
-  { "domain": "example.com", "content": "..." }
+  { "domain": "acme-manufacturing.com", "content": "... Registered in Birmingham, UK." },
+  { "domain": "example.com", "content": "... Offices in Austin, Texas and Toronto, Canada." }
 ]
 ```
 
-**Response `200`** — one result per input item, same order, each carrying its `domain` back for correlation:
+**Response `200`** — one result per input item, same order, each carrying its `domain` back for correlation; `country` / `countries` are populated per item from its own `content`:
 
 ```json
 [
-  { "domain": "acme-manufacturing.com", "sector": "Manufacturing & Industrials", "industry": "Precision & Specialized Engineering", "sub_industry": "Precision Engineers", "confidence": 0.95, "ambiguous": false, "resolution": "top1", "winner_margin": 0.31, "details": { ... }, "error": null },
-  { "domain": "example.com", "sector": "Unknown", "industry": "Unknown", "sub_industry": "Unknown", "confidence": 0.0, "ambiguous": true, "resolution": "top1", "winner_margin": 0.0, "details": null, "error": "'content' must be non-empty text." }
+  { "domain": "acme-manufacturing.com", "sector": "Manufacturing & Industrials", "industry": "Precision & Specialized Engineering", "sub_industry": "Precision Engineers", "confidence": 0.95, "ambiguous": false, "resolution": "top1", "winner_margin": 0.31, "country": { "name": "United Kingdom", "alpha_2": "GB", "alpha_3": "GBR", "matched_text": "UK" }, "countries": [ { ... } ], "details": { ... }, "error": null },
+  { "domain": "example.com", "sector": "Unknown", "industry": "Unknown", "sub_industry": "Unknown", "confidence": 0.0, "ambiguous": true, "resolution": "top1", "winner_margin": 0.0, "country": null, "countries": [], "details": null, "error": "'content' must be non-empty text." }
 ]
 ```
 
@@ -264,8 +297,8 @@ An item with empty/missing `content` doesn't fail the request — it comes back 
 curl -X POST http://localhost:2000/classify/bulk \
   -H "Content-Type: application/json" \
   -d '[
-        {"domain": "acme-manufacturing.com", "content": "We manufacture custom sheet metal fabrication parts for the automotive and aerospace industries."},
-        {"domain": "example.com", "content": "A boutique law firm specializing in corporate mergers and acquisitions."}
+        {"domain": "acme-manufacturing.com", "content": "We manufacture custom sheet metal fabrication parts for the automotive and aerospace industries. © 2026 Acme Ltd. Registered office in Birmingham, UK."},
+        {"domain": "example.com", "content": "A boutique law firm specializing in corporate mergers and acquisitions. Based in Toronto, Canada."}
       ]'
 ```
 
@@ -307,6 +340,72 @@ Scoring behavior is controlled by constants in `main.py` (not environment variab
 
 ---
 
+## Admin panel (`run/`)
+
+A Streamlit admin panel that drives the whole pipeline against the live
+`data_engine` Postgres database:
+
+```
+run/
+├── app.py            # Streamlit UI (KPIs, run/pause, config, sync status)
+├── config.py         # Postgres DSN (env-overridable) + local defaults
+├── store.py          # Local SQLite state store (batch cursor, results, schedule)
+├── pg.py             # Live Postgres access: keyset batches + profile updates
+├── engine.py         # Background threads: batch processor + syncer
+└── requirements.txt  # streamlit, psycopg2-binary, httpx
+```
+
+**What it does**
+
+1. **Live overview** — total companies in `domain_content_staging` (K/M/B
+   formatted; currently ~24.37M, ~21.78M processable), how many were
+   classified locally, how many reached `company_profile_global`.
+2. **Run / pause** — the batch processor fetches rows keyset-style from
+   `id 1` upward (`WHERE id > last_processed_id AND content IS NOT NULL
+   ORDER BY id LIMIT batch_size` — required because staging ids are sparse),
+   POSTs each batch to the local bulk API (`/classify/bulk`), and stores
+   `id, src_id, industry, sub_industry, sector, country` plus the full API
+   response as JSON in the `meta` column of local SQLite. Pausing freezes
+   the cursor; resuming continues exactly where it stopped.
+3. **Sync to live** — every `sync_interval_min` (default **5 min** for local
+   testing; **6 h** when approved) unsynced local results are pushed into
+   `company_profile_global`, updating `industry` / `sub_industry` / `sector`
+   (plus `updated_at`) matched by `src_id` (which has a unique index there).
+4. **Crash-safe state** — batch cursor, config and the sync schedule all live
+   in `run/data/local.db`, so pausing, resuming, and the "when is the next
+   sync due" timer all survive server restarts.
+
+**Install & run**
+
+```bash
+uv pip install -r run/requirements.txt   # or: uv sync --extra admin
+
+# terminal 1 — the bulk API
+uv run uvicorn main:app --host 0.0.0.0 --port 2000
+
+# terminal 2 — the admin panel
+.venv/bin/streamlit run run/app.py
+```
+
+Then open http://localhost:8501. Point the panel at your bulk API URL (the
+sidebar defaults to `http://127.0.0.1:2000` — the same port the PM2-managed
+API uses), pick the batch size (default **5** locally — switch to **50** when
+approved) and the sync interval (default **5 min** locally — switch to
+**360** = 6 h when approved), and hit ▶️ Run.
+
+On a server, skip the two terminals: `./start.sh` puts **both** services
+under PM2 (see [Production (PM2)](#production-pm2)) — the panel is then at
+http://<host>:8501 and the scripts (`./logs.sh admin`, `./stop.sh`,
+`./restart.sh`) manage everything.
+
+**Postgres credentials** default to the `data_engine` connection in
+`run/config.py` and can be overridden with `PG_HOST` / `PG_PORT` / `PG_DB` /
+`PG_USER` / `PG_PASSWORD` / `PG_SSLMODE` env vars (the DB's SSL handshake
+hangs, so `sslmode=disable` is the default). Local state is gitignored
+(`run/data/`).
+
+---
+
 ## Project structure
 
 ```
@@ -324,6 +423,10 @@ industry-classifier-api/
 ├── start.sh / stop.sh /       # PM2 lifecycle scripts
 │   restart.sh / logs.sh
 ├── docker-compose.yml         # Qdrant service definition
+├── run/                       # Streamlit admin panel (see section above)
+│   ├── app.py
+│   ├── config.py / store.py / pg.py / engine.py
+│   └── data/                  # local SQLite state (gitignored)
 └── scripts/                   # Offline tooling (taxonomy maintenance, benchmarking) --
     ├── clean_taxonomy.py      #   dedupe near-identical names, fix sector labels, drop junk
     ├── reindex_taxonomy.py    #   rebuild the Qdrant collection from a (cleaned) CSV
@@ -346,14 +449,19 @@ First run downloads and caches the embedding model into `models/` (subsequent ru
 
 ### Production (PM2)
 
+The lifecycle scripts manage **both** services — the API **and** the Streamlit admin panel:
+
 ```bash
-./start.sh      # kills anything already bound to the target port, then starts under PM2
-./logs.sh        # tail logs
-./stop.sh        # stop and remove from PM2
-./restart.sh      # stop + start (safe to run any time)
+./start.sh          # starts API (port 2000) + admin panel (port 8501) under PM2
+./logs.sh           # tail API logs
+./logs.sh admin     # tail admin panel logs
+./stop.sh           # stop and remove both from PM2
+./restart.sh        # stop + start of both (safe to run any time)
 ```
 
-`start.sh` is idempotent and safe to re-run: it clears the target port first (whether it's held by a stale PM2 instance or a stray manually-launched process) before starting, and replaces rather than duplicates any existing PM2-managed instance of the app. The port is set in `ecosystem.config.js`.
+`start.sh` is idempotent and safe to re-run: it clears both target ports first (whether held by a stale PM2 instance or a stray manually-launched process) before starting, and replaces rather than duplicates any existing PM2-managed instances. Ports are set in `ecosystem.config.js` (override with `APP_PORT` / `ADMIN_PORT`).
+
+After `./start.sh`, the admin panel is at http://<host>:8501 — point it at the API (sidebar defaults to `http://127.0.0.1:2000`), then hit ▶️ Run.
 
 ### Qdrant (Docker Compose)
 
