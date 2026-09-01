@@ -132,7 +132,7 @@ Every unique country is returned in `countries` (order of first mention) with IS
 
 ## Taxonomy data
 
-`dataset/master_taxonomy_unique.csv` holds ~4,740 rows, each a fully-specified classification leaf:
+`dataset/master_taxonomy_enriched.csv` holds ~4,740 rows, each a fully-specified classification leaf:
 
 | Column | Example |
 |---|---|
@@ -141,21 +141,30 @@ Every unique country is returned in `countries` (order of first mention) with IS
 | `sector` | `Manufacturing & Industrials` |
 | `sic_code` | `25620` |
 | `sic_description` | `Machining` |
+| `keywords` | `["precision CNC machining", "tool and die making", ...]` — 20 LLM-generated, sub-industry-specific phrases (JSON array) |
+| `source_row` / `status` | original row index for audit / `ok` or `fallback` |
+
+The file is the LLM-cleaned + keyword-enriched output of
+`scripts/enrich_taxonomy_llm.py` (input: `master_taxonomy_unique.csv`).
 
 The **20 sectors** are a fixed, closed vocabulary (`Agriculture & Farming`, `Automotive`, `Construction & Materials`, `Consumer Goods & Services`, `Education`, `Financial Services`, `Healthcare`, `Hospitality`, `Information Technology`, `Manufacturing & Industrials`, `Marketing & Advertising`, `Media, Publishing & Entertainment`, `Pharmaceuticals & Biotechnology`, `Professional Services`, `Public Sector & Government`, `Real Estate`, `Retail`, `Telecommunications`, `Transportation & Logistics`, `Utilities & Energy`). Industry and sub-industry are far more granular and open-ended.
 
-The CSV is regenerable: `scripts/clean_taxonomy.py` deduplicates near-identical names, remaps mislabelled sectors (e.g. gyms/fitness → `Healthcare`, not `Hospitality`), and drops junk rows, writing an audit trail to `dataset/cleanup_audit.csv`; `scripts/reindex_taxonomy.py` rebuilds the Qdrant collection from the (cleaned) CSV; `scripts/audit_taxonomy.py` reports remaining suspicious mappings.
+The CSV is regenerable: `scripts/clean_taxonomy.py` deduplicates near-identical names, remaps mislabelled sectors (e.g. gyms/fitness → `Healthcare`, not `Hospitality`), and drops junk rows, writing an audit trail to `dataset/cleanup_audit.csv`; `scripts/enrich_taxonomy_llm.py` cleans + enriches with keywords; `scripts/reindex_taxonomy.py` rebuilds the Qdrant collection from the (enriched) CSV; `scripts/audit_taxonomy.py` reports remaining suspicious mappings.
 
 **Hospitality sector cleanup (2026).** 126 of the 285 `Hospitality` rows were mislabelled (sports clubs/venues, museums & attractions, travel agencies, freemasonry, childcare, analytics…). `scripts/fix_hospitality_sector.py` reassigns them using the classifier's own embedding model (`all-mpnet-base-v2`) matched against embedded sector prototypes, with a curated override table for the low-margin cases (following this file's conventions: sports clubs → `Public Sector & Government`, travel services → `Transportation & Logistics`, schools → `Education`, breweries → `Consumer Goods & Services`). Re-run with `--apply` after changing the overrides; the pre-fix file is backed up at `master_taxonomy_unique.csv.bak_fix`. Always `scripts/reindex_taxonomy.py` afterwards so the live index picks it up.
 
-**What actually gets embedded** for each row is not the bare `sub_industry` name — it's the name combined with its SIC description when one is available:
+**What actually gets embedded** — each row becomes **~21 Qdrant points**, not one:
 
-```python
-embed_text = f"{sub_industry}: {sic_description}"   # when sic_description is present
-embed_text = sub_industry                             # otherwise
-```
+1. **One anchor point**: the sub-industry name combined with its SIC description when one is available:
+   ```python
+   embed_text = f"{sub_industry}: {sic_description}"   # when sic_description is present
+   embed_text = sub_industry                             # otherwise
+   ```
+   This matters: a bare category name like `"Clay & Clay Products"` sits, in embedding space, almost exactly on top of the literal word *clay* — so any content that happens to mention that word a lot (a company simply named Clay, say) would otherwise collide with an unrelated mining/materials category. Folding in the real description (*"gravel and sand pits; mining of clays and kaolin"*) anchors the embedding to the category's actual meaning instead of the isolated token.
 
-This matters: a bare category name like `"Clay & Clay Products"` sits, in embedding space, almost exactly on top of the literal word *clay* — so any content that happens to mention that word a lot (a company simply named Clay, say) would otherwise collide with an unrelated mining/materials category. Folding in the real description (*"gravel and sand pits; mining of clays and kaolin"*) anchors the embedding to the category's actual meaning instead of the isolated token. Rows are flagged `curated: true`/`false` in their Qdrant payload based on whether they had a description to fold in, which is what `NON_CURATED_DISCOUNT` (above) acts on.
+2. **One point per keyword phrase** (up to 20): the bare phrase (`"irrigation system design"`, `"claim denial appeals"`, …) embedded on its own — structurally the same kind of short text as the Stage-1 query phrases it's matched against, so similarity is strongest when both sides are embedded in the same style and length. Concatenating everything into one giant string would instead pool into a blurry centroid and lose the precision the keywords add.
+
+All points share the row's payload (`sub_industry`, `industry`, `sector`, `sic_code`, `sic_description`) plus a `point_type` field (`"anchor"`/`"keyword"`). Keyword points are `curated: true` (rich, specific text) so they are not hit with `NON_CURATED_DISCOUNT`. The expansion doesn't distort scoring: Stage 2's per-keyword dedup collapses the ~21 points of the same sub-industry to the best-scoring one within a single query keyword's result set, and rank-decay already discounts weak/near-duplicate matches. One thing to watch after rollout: enriched categories have more chances to be hit than bare-name-only rows would — if an audit shows categories winning on volume rather than relevance, a small per-point weight discount for keyword-derived points (e.g. `0.85`) rebalances it without touching aggregation logic.
 
 The bundled CSV is versioned in this repo — a fresh deploy needs no external data source.
 
@@ -262,7 +271,7 @@ If no confident match is found for any field, that field is returned as `"Unknow
 **Example**
 
 ```bash
-curl -X POST http://localhost:2000/classify \
+curl -X POST http://localhost:20128/classify \
   -H "Content-Type: application/json" \
   -d '{"domain": "acme-manufacturing.com", "content": "We manufacture custom sheet metal fabrication parts, precision CNC machining, and welding services for the automotive and aerospace industries. © 2026 Acme Manufacturing Ltd. Registered office in Birmingham, UK."}'
 ```
@@ -294,7 +303,7 @@ An item with empty/missing `content` doesn't fail the request — it comes back 
 **Example**
 
 ```bash
-curl -X POST http://localhost:2000/classify/bulk \
+curl -X POST http://localhost:20128/classify/bulk \
   -H "Content-Type: application/json" \
   -d '[
         {"domain": "acme-manufacturing.com", "content": "We manufacture custom sheet metal fabrication parts for the automotive and aerospace industries. © 2026 Acme Ltd. Registered office in Birmingham, UK."},
@@ -321,7 +330,7 @@ All settings are environment variables (loaded from `.env` via `python-dotenv`),
 | `QDRANT_COLLECTION` | `industry_classifier_taxonomy` | Collection name for the taxonomy index |
 | `EMBEDDING_MODEL` | `all-mpnet-base-v2` | Sentence-transformers model id |
 | `MODEL_CACHE_DIR` | `./models` | Where the embedding model is cached locally |
-| `TAXONOMY_CSV_PATH` | `./dataset/master_taxonomy_unique.csv` | Source-of-truth taxonomy data |
+| `TAXONOMY_CSV_PATH` | `./dataset/master_taxonomy_enriched.csv` | Source-of-truth taxonomy data (enriched: cleaned + 20 keywords/row) |
 
 Scoring behavior is controlled by constants in `main.py` (not environment variables, since they're tuned together as a set):
 
@@ -340,20 +349,26 @@ Scoring behavior is controlled by constants in `main.py` (not environment variab
 
 ---
 
-## Admin panel (`run/`)
+## Admin panel (single-page HTML)
 
-A Streamlit admin panel that drives the whole pipeline against the live
-`data_engine` Postgres database:
+The admin panel is **one self-contained HTML page** (`web/admin.html`, embedded
+CSS + JS, clean white/shadcn-style theme) served by the API itself — there is
+**no Streamlit app anymore**. Frontend and backend share one process and one
+URL:
 
 ```
+web/
+└── admin.html            # the entire admin UI (embedded CSS + JS)
 run/
-├── app.py            # Streamlit UI (KPIs, run/pause, config, sync status)
-├── config.py         # Postgres DSN (env-overridable) + local defaults
-├── store.py          # Local SQLite state store (batch cursor, results, schedule)
-├── pg.py             # Live Postgres access: keyset batches + profile updates
-├── engine.py         # Background threads: batch processor + syncer
-└── requirements.txt  # streamlit, psycopg2-binary, httpx
+├── config.py             # Postgres DSN (env-overridable) + local defaults
+├── store.py              # Local SQLite state store (batch cursor, results, schedule)
+├── pg.py                 # Live Postgres access: keyset batches + profile updates
+├── engine.py             # Background threads: batch processor + syncer
+└── data/                 # local SQLite state (gitignored)
 ```
+
+The processor and syncer threads run inside the API process (started in
+`main.py`'s lifespan), so the panel controls the live pipeline directly.
 
 **What it does**
 
@@ -375,31 +390,24 @@ run/
    in `run/data/local.db`, so pausing, resuming, and the "when is the next
    sync due" timer all survive server restarts.
 
-**Install & run**
+**Run it**
 
 ```bash
-uv pip install -r run/requirements.txt   # or: uv sync --extra admin
-
-# terminal 1 — the bulk API
-uv run uvicorn main:app --host 0.0.0.0 --port 2000
-
-# terminal 2 — the admin panel
-.venv/bin/streamlit run run/app.py
+uv sync                                            # all deps are main deps
+uv run uvicorn main:app --host 0.0.0.0 --port 20128
 ```
 
-Then open http://localhost:8501 — or, since the admin panel is reverse-proxied
-by the API itself, **http://localhost:2000/admin** serves it on the API's own
-port (one URL for everything: `/classify` is the API, `/admin` is the panel).
-Point the panel at your bulk API URL (the sidebar defaults to
-`http://127.0.0.1:2000` — the same port the PM2-managed API uses), pick the
-batch size (default **5** locally — switch to **50** when approved) and the
-sync interval (default **5 min** locally — switch to **360** = 6 h when
-approved), and hit ▶️ Run.
+Then open http://localhost:20128/admin — one URL serves everything:
+`/classify` is the API, `/admin` is the panel, `/api/admin/*` is the panel's
+JSON API (the page polls it every 5 s). Point the panel at your bulk API URL
+(the sidebar defaults to `http://127.0.0.1:20128` — the same port the
+PM2-managed API uses), pick the batch size (default **10** locally — switch to
+**50** when approved) and the sync interval (default **5 min** locally —
+switch to **360** = 6 h when approved), and hit ▶️ Run.
 
-On a server, skip the two terminals: `./start.sh` puts **both** services
-under PM2 (see [Production (PM2)](#production-pm2)) — the panel is then at
-http://<host>:2000/admin and the scripts (`./logs.sh admin`, `./stop.sh`,
-`./restart.sh`) manage everything.
+On a server, skip the terminal: `./start.sh` puts the service under PM2 (see
+[Production (PM2)](#production-pm2)) — the panel is then at
+http://<host>:20128/admin and `./stop.sh` / `./restart.sh` manage everything.
 
 **Postgres credentials** default to the `data_engine` connection in
 `run/config.py` and can be overridden with `PG_HOST` / `PG_PORT` / `PG_DB` /
@@ -415,10 +423,11 @@ hangs, so `sslmode=disable` is the default). Local state is gitignored
 industry-classifier-api/
 ├── main.py                    # Entire service: extraction, matching, FastAPI app (single file)
 ├── dataset/
-│   ├── master_taxonomy_unique.csv   # Versioned taxonomy source of truth (cleaned)
-│   ├── master_taxonomy_clean.csv    # Regenerated output of scripts/clean_taxonomy.py
-│   ├── cleanup_audit.csv            # Every merge/drop/override the cleanup made
-│   └── audit_report.txt             # Latest scripts/audit_taxonomy.py output
+│   ├── master_taxonomy_enriched.csv   # LLM-cleaned + keyword-enriched taxonomy (source of truth)
+│   ├── master_taxonomy_unique.csv     # Pre-enrichment taxonomy (input to enrich_taxonomy_llm.py)
+│   ├── master_taxonomy_clean.csv      # Regenerated output of scripts/clean_taxonomy.py
+│   ├── cleanup_audit.csv              # Every merge/drop/override the cleanup made
+│   └── audit_report.txt               # Latest scripts/audit_taxonomy.py output
 ├── models/                    # Local embedding-model cache (gitignored, populated on first run)
 ├── .env                       # Local configuration (gitignored)
 ├── pyproject.toml / uv.lock   # uv-managed dependencies, including en_core_web_sm as a wheel
@@ -426,13 +435,15 @@ industry-classifier-api/
 ├── start.sh / stop.sh /       # PM2 lifecycle scripts
 │   restart.sh / logs.sh
 ├── docker-compose.yml         # Qdrant service definition
-├── run/                       # Streamlit admin panel (see section above)
-│   ├── app.py
+├── web/                       # Admin panel frontend — one self-contained HTML page
+│   └── admin.html             #   served by the API at /admin (embedded CSS + JS)
+├── run/                       # Admin panel backend: engine + state (see section above)
 │   ├── config.py / store.py / pg.py / engine.py
 │   └── data/                  # local SQLite state (gitignored)
 └── scripts/                   # Offline tooling (taxonomy maintenance, benchmarking) --
     ├── clean_taxonomy.py      #   dedupe near-identical names, fix sector labels, drop junk
-    ├── reindex_taxonomy.py    #   rebuild the Qdrant collection from a (cleaned) CSV
+    ├── enrich_taxonomy_llm.py #   LLM clean + 20 keywords/row -> master_taxonomy_enriched.csv
+    ├── reindex_taxonomy.py    #   rebuild the Qdrant collection from the (enriched) CSV
     ├── audit_taxonomy.py      #   report remaining suspicious mappings in a CSV
     └── ...                    #   benchmark / model-comparison scripts (not part of the service)
 ```
@@ -445,26 +456,43 @@ industry-classifier-api/
 
 ```bash
 uv sync                                          # installs everything, including en_core_web_sm
-uv run uvicorn main:app --host 0.0.0.0 --port 2000 --reload
+uv run uvicorn main:app --host 0.0.0.0 --port 20128 --reload
 ```
 
 First run downloads and caches the embedding model into `models/` (subsequent runs load it fully offline). If the Qdrant collection is empty, the taxonomy CSV is indexed automatically on startup — no manual step required, on a fresh machine or a fresh Qdrant instance alike.
 
 ### Production (PM2)
 
-The lifecycle scripts manage **both** services — the API **and** the Streamlit admin panel:
+The API service (classifier + admin panel) runs as **one** PM2 app:
 
 ```bash
-./start.sh          # starts API (port 2000) + admin panel (port 8501) under PM2
+./start.sh          # start the API (port 20128) under PM2
 ./logs.sh           # tail API logs
-./logs.sh admin     # tail admin panel logs
-./stop.sh           # stop and remove both from PM2
-./restart.sh        # stop + start of both (safe to run any time)
+./stop.sh           # stop and remove from PM2
+./restart.sh        # stop + start (safe to run any time)
 ```
 
-`start.sh` is idempotent and safe to re-run: it clears both target ports first (whether held by a stale PM2 instance or a stray manually-launched process) before starting, and replaces rather than duplicates any existing PM2-managed instances. Ports are set in `ecosystem.config.js` (override with `APP_PORT` / `ADMIN_PORT`).
+`start.sh` is idempotent and safe to re-run: it clears the target port first
+(whether held by a stale PM2 instance or a stray manually-launched process)
+before starting, and replaces rather than duplicates any existing PM2-managed
+instance. The port is set in `ecosystem.config.js` (override with `APP_PORT`).
 
-After `./start.sh`, everything is on one URL: the API at http://<host>:2000 and the admin panel reverse-proxied at **http://<host>:2000/admin** (main.py forwards `/admin/*` — HTTP and WebSocket — to the Streamlit instance, which runs under `--server.baseUrlPath admin`). Point the panel's sidebar at `http://127.0.0.1:2000` and hit ▶️ Run.
+**Hardware utilization.** The API runs as multiple uvicorn workers
+(`--workers N`), so requests execute in true parallel across processes and the
+box's cores are actually used (a single process is GIL-bound). `start.sh`
+auto-scales `N` to the host: `workers = logical cores - 1` (one core left for
+Qdrant/OS), capped by the RAM budget (~1.4 GB/worker, 65% of free RAM), with
+each worker limited to `cores / workers` BLAS/OpenMP threads so total compute
+threads stay near the core ceiling. Override with `APP_WORKERS=N`. The engine
+threads (admin batch processor + syncer) are elected to run in exactly **one**
+worker via a cross-process file lock (`run/data/engine.lock`), so worker
+scaling can't cause duplicate batch processing. Per request, all keyword
+vector searches go to Qdrant in **one batched call** (24 round-trips → 1).
+
+After `./start.sh`, everything is on one URL: the API at http://<host>:20128,
+the admin panel at **http://<host>:20128/admin** (served by the API itself —
+no separate Streamlit process). Point the panel's sidebar at
+`http://127.0.0.1:20128` and hit ▶️ Run.
 
 ### Qdrant (Docker Compose)
 

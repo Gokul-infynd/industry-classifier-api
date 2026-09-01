@@ -1,16 +1,23 @@
 """
-Rebuild the Qdrant taxonomy collection from a cleaned taxonomy CSV.
+Rebuild the Qdrant taxonomy collection from an enriched taxonomy CSV.
 
 Deletes the existing collection (so stale/dirty rows can't linger) and
-reindexes it using the same indexing logic as main.py's
-TaxonomyVectorService._index_taxonomy_csv, pointed at the cleaned file.
+reindexes it using the exact same logic as main.py's
+TaxonomyVectorService._index_taxonomy_csv -- both paths share
+main.taxonomy_point_specs(), so the live startup indexer and this script can
+never drift apart.
+
+Each taxonomy row becomes 1 anchor point (`f"{sub_industry}: {sic_description}"`,
+curated = has description) PLUS one point per stored keyword phrase (bare
+phrase, curated = True) -- so a keyword-enriched row maps to ~21 points. All
+points share the row's payload; `point_type` ("anchor"|"keyword") distinguishes
+them for later per-type weighting.
 
 Usage:
-    .venv/bin/python scripts/reindex_taxonomy.py [path/to/cleaned.csv]
+    .venv/bin/python scripts/reindex_taxonomy.py [path/to/enriched.csv]
 
-Default: dataset/master_taxonomy_unique.csv (the canonical source of truth,
-which scripts/clean_taxonomy.py regenerates as master_taxonomy_clean.csv --
-copy that over the canonical file after running the cleanup).
+Default: dataset/master_taxonomy_enriched.csv (the LLM-cleaned + keyword-
+enriched source of truth produced by scripts/enrich_taxonomy_llm.py).
 """
 
 import csv
@@ -31,33 +38,25 @@ from main import (  # noqa: E402
     QDRANT_HOST,
     QDRANT_PORT,
     EMBEDDING_MODEL,
+    taxonomy_point_specs,
 )
 
-CLEAN_CSV = os.path.join(BASE_DIR, "dataset", "master_taxonomy_unique.csv")
+ENRICHED_CSV = os.path.join(BASE_DIR, "dataset", "master_taxonomy_enriched.csv")
 
 
 def main():
-    csv_path = sys.argv[1] if len(sys.argv) > 1 else CLEAN_CSV
+    csv_path = sys.argv[1] if len(sys.argv) > 1 else ENRICHED_CSV
     if not os.path.exists(csv_path):
-        raise SystemExit(f"Clean CSV not found: {csv_path}")
+        raise SystemExit(f"Enriched CSV not found: {csv_path}")
 
-    records = []
     with open(csv_path, newline="", encoding="utf-8") as f:
-        for row in csv.DictReader(f):
-            sub = (row.get("sub_industry") or "").strip()
-            ind = (row.get("industry") or "").strip()
-            sec = (row.get("sector") or "").strip()
-            sic_desc = (row.get("sic_description") or "").strip()
-            name = sub or ind or sec
-            if not name:
-                continue
-            embed_text = f"{name}: {sic_desc}" if sic_desc else name
-            records.append({
-                "embed_text": embed_text, "sub_industry": sub, "industry": ind,
-                "sector": sec, "curated": bool(sic_desc),
-                "sic_code": (row.get("sic_code") or "").strip(),
-                "sic_description": sic_desc,
-            })
+        rows = list(csv.DictReader(f))
+    specs = taxonomy_point_specs(rows)
+    n_anchors = sum(1 for s in specs if s["point_type"] == "anchor")
+    n_keywords = len(specs) - n_anchors
+
+    print(f"Loaded {len(rows)} rows from {os.path.basename(csv_path)}")
+    print(f"  -> {len(specs)} points ({n_anchors} anchors + {n_keywords} keyword points)")
 
     print(f"Loading {EMBEDDING_MODEL}...")
     local_path = os.path.join(MODEL_CACHE_DIR, EMBEDDING_MODEL.replace("/", "_"))
@@ -75,24 +74,25 @@ def main():
         vectors_config=VectorParams(size=model.get_embedding_dimension(), distance=Distance.COSINE),
     )
 
-    print(f"Indexing {len(records)} rows...")
+    print(f"Indexing {len(specs)} points...")
     batch_size = 256
-    for i in range(0, len(records), batch_size):
-        batch = records[i:i + batch_size]
-        vectors = model.encode([r["embed_text"] for r in batch]).tolist()
+    for i in range(0, len(specs), batch_size):
+        batch = specs[i:i + batch_size]
+        vectors = model.encode([s["embed_text"] for s in batch]).tolist()
         points = [
             PointStruct(
                 id=uuid.uuid4().hex, vector=v,
                 payload={
-                    "sub_industry": r["sub_industry"], "industry": r["industry"],
-                    "sector": r["sector"], "curated": r["curated"],
-                    "sic_code": r["sic_code"], "sic_description": r["sic_description"],
+                    "sub_industry": s["sub_industry"], "industry": s["industry"],
+                    "sector": s["sector"], "curated": s["curated"],
+                    "sic_code": s["sic_code"], "sic_description": s["sic_description"],
+                    "point_type": s["point_type"],
                 },
             )
-            for r, v in zip(batch, vectors)
+            for s, v in zip(batch, vectors)
         ]
         qdrant.upsert(collection_name=QDRANT_COLLECTION, points=points)
-        print(f"  {min(i + batch_size, len(records))}/{len(records)}")
+        print(f"  {min(i + batch_size, len(specs))}/{len(specs)}")
 
     info = qdrant.get_collection(QDRANT_COLLECTION)
     print(f"\nDone. Collection '{QDRANT_COLLECTION}' now has {info.points_count} points.")

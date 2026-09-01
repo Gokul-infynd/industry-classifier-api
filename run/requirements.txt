@@ -1,6 +1,0 @@
-# Admin panel dependencies (run/ folder). Install with:
-#   uv pip install -r run/requirements.txt
-streamlit>=1.40
-psycopg2-binary>=2.9
-httpx>=0.27
-websockets>=13

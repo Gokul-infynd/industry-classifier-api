@@ -44,10 +44,10 @@ DB_PATH = os.path.join(DATA_DIR, "local.db")
 
 # ---------------------------------------------------------------------------
 # Defaults (local-testing values; admin panel overrides these per-run).
-# The API URL points at the PM2-managed API port (2000) by default.
+# The API URL points at the PM2-managed API port (20128) by default.
 # ---------------------------------------------------------------------------
-DEFAULT_API_URL = os.getenv("RUN_API_URL", "http://127.0.0.1:2000")
-DEFAULT_BATCH_SIZE = int(os.getenv("RUN_BATCH_SIZE", "5"))       # live: 50
+DEFAULT_API_URL = os.getenv("RUN_API_URL", "http://127.0.0.1:20128")
+DEFAULT_BATCH_SIZE = int(os.getenv("RUN_BATCH_SIZE", "10"))      # 10 items = ~5s per batch (vs 50 = ~25s)
 DEFAULT_SYNC_INTERVAL_MIN = int(os.getenv("RUN_SYNC_INTERVAL_MIN", "5"))  # live: 360
 
 # Tables in the live DB.

@@ -9,22 +9,13 @@ dependencies = [
     "fastapi>=0.141.1",
     "httpx>=0.27",
     "optuna>=4.9.0",
+    "psycopg2-binary>=2.9",
     "pydantic>=2.13.4",
     "python-dotenv>=1.2.2",
     "qdrant-client>=1.19.0",
     "sentence-transformers>=5.7.0",
     "spacy>=3.8.15",
     "uvicorn[standard]>=0.52.2",
-    "websockets>=13",
-]
-
-[project.optional-dependencies]
-# Admin panel (run/): Streamlit UI + live Postgres sync. Install with:
-#   uv sync --extra admin   (or: uv pip install -r run/requirements.txt)
-admin = [
-    "streamlit>=1.40",
-    "psycopg2-binary>=2.9",
-    "httpx>=0.27",
 ]
 
 [tool.uv.sources]

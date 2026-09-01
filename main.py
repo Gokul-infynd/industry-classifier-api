@@ -24,28 +24,29 @@ Run:
     uv run uvicorn main:app --host 0.0.0.0 --port 8000
 """
 
-import asyncio
 import csv
+import json
 import os
 import re
+import time
 import uuid
 from contextlib import asynccontextmanager
 from typing import Any, Dict, List, Optional, Tuple
 
-import httpx
 import spacy
-import websockets
 from country_named_entity_recognition import find_countries
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, Request, WebSocket
-from fastapi.responses import RedirectResponse, Response
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 from qdrant_client import QdrantClient
-from qdrant_client.models import Distance, PointStruct, VectorParams
+from qdrant_client.models import Distance, PointStruct, QueryRequest, VectorParams
 from sentence_transformers import SentenceTransformer
 from spacy.matcher import DependencyMatcher
 
 load_dotenv()
+
+from run import engine, pg, store
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 QDRANT_HOST = os.getenv("QDRANT_HOST", "localhost")
@@ -58,7 +59,7 @@ QDRANT_PORT = int(os.getenv("QDRANT_PORT", "6333"))
 QDRANT_COLLECTION = os.getenv("QDRANT_COLLECTION", "industry_classifier_taxonomy")
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "all-mpnet-base-v2")
 MODEL_CACHE_DIR = os.getenv("MODEL_CACHE_DIR", os.path.join(BASE_DIR, "models"))
-TAXONOMY_CSV_PATH = os.getenv("TAXONOMY_CSV_PATH", os.path.join(BASE_DIR, "dataset", "master_taxonomy_unique.csv"))
+TAXONOMY_CSV_PATH = os.getenv("TAXONOMY_CSV_PATH", os.path.join(BASE_DIR, "dataset", "master_taxonomy_enriched.csv"))
 
 # Tuned via Bayesian search (Optuna/TPE, 200 trials) against a 21-case
 # labeled benchmark: 95.2% accuracy (20/21) vs. 90.5% (19/21) at the prior
@@ -461,6 +462,68 @@ class KeywordExtractor:
 # Vector Taxonomy Matching (Qdrant)
 # =============================================================================
 
+def _parse_keywords(raw) -> List[str]:
+    """Parse a taxonomy CSV `keywords` cell (JSON array string) into a list.
+    Falls back to pipe/comma-separated if the cell isn't JSON."""
+    if not raw:
+        return []
+    raw = str(raw).strip()
+    if not raw:
+        return []
+    try:
+        kws = json.loads(raw)
+    except Exception:
+        kws = [p.strip() for p in re.split(r"[|,]", raw) if p.strip()]
+    return [str(k).strip() for k in kws if str(k).strip()]
+
+
+def taxonomy_point_specs(csv_rows) -> List[Dict[str, Any]]:
+    """Expand taxonomy CSV rows into flat point specs for embedding.
+
+    Each taxonomy row becomes:
+      1. one ANCHOR point    — embed_text = f"{sub_industry}: {sic_description}"
+         (or the bare category name when there is no description), which is
+         the classic single-point embedding.
+      2. one KEYWORD point per stored keyword phrase — embed_text = the bare
+         phrase, matching the short-phrase style of Stage-1 query keywords so
+         similarity is strongest where both sides are embedded alike.
+
+    Every point shares the row's payload; `point_type` ("anchor"|"keyword")
+    distinguishes the two so per-type weighting (e.g. a keyword-point discount)
+    can be applied later without reindexing. Keyword points are `curated: true`
+    (rich, specific text) so they are NOT hit with NON_CURATED_DISCOUNT.
+
+    Returns a list of dicts:
+      {embed_text, sub_industry, industry, sector, curated, sic_code,
+       sic_description, point_type}
+    """
+    specs: List[Dict[str, Any]] = []
+    for row in csv_rows:
+        sub = (row.get("sub_industry") or "").strip()
+        ind = (row.get("industry") or "").strip()
+        sec = (row.get("sector") or "").strip()
+        sic_desc = (row.get("sic_description") or "").strip()
+        name = sub or ind or sec
+        if not name:
+            continue
+        sic_code = (row.get("sic_code") or "").strip()
+        base_payload = {
+            "sub_industry": sub, "industry": ind, "sector": sec,
+            "sic_code": sic_code, "sic_description": sic_desc,
+        }
+        anchor_text = f"{name}: {sic_desc}" if sic_desc else name
+        specs.append({
+            "embed_text": anchor_text, "curated": bool(sic_desc),
+            "point_type": "anchor", **base_payload,
+        })
+        for kw in _parse_keywords(row.get("keywords")):
+            specs.append({
+                "embed_text": kw, "curated": True,
+                "point_type": "keyword", **base_payload,
+            })
+    return specs
+
+
 class TaxonomyVectorService:
     def __init__(self):
         self.model = self._load_or_download_model(EMBEDDING_MODEL)
@@ -499,47 +562,29 @@ class TaxonomyVectorService:
             print(f"Warning: taxonomy CSV not found at {TAXONOMY_CSV_PATH}; collection stays empty.")
             return
 
-        records = []
         with open(TAXONOMY_CSV_PATH, newline='', encoding='utf-8') as f:
-            for row in csv.DictReader(f):
-                sub = (row.get('sub_industry') or '').strip()
-                ind = (row.get('industry') or '').strip()
-                sec = (row.get('sector') or '').strip()
-                sic_desc = (row.get('sic_description') or '').strip()
-                name = sub or ind or sec
-                if not name:
-                    continue
-                embed_text = f"{name}: {sic_desc}" if sic_desc else name
-                # Rows sourced from Postgres (industry expansion) carry no SIC
-                # description, so their embedding is just the bare category
-                # name with nothing to disambiguate it -- e.g. "Community
-                # Club" sits right on top of the literal word "community",
-                # the same bare-word-collision failure mode "Clay & Clay
-                # Products" had, just triggered by a different word. They
-                # stay in the index (still useful vocabulary) but are
-                # flagged so `classify()` can discount them.
-                records.append({
-                    "embed_text": embed_text, "sub_industry": sub, "industry": ind,
-                    "sector": sec, "curated": bool(sic_desc),
-                    "sic_code": (row.get('sic_code') or '').strip(),
-                    "sic_description": sic_desc,
-                })
+            rows = list(csv.DictReader(f))
+        specs = taxonomy_point_specs(rows)
+        n_anchors = sum(1 for s in specs if s["point_type"] == "anchor")
+        n_keywords = len(specs) - n_anchors
 
-        print(f"Indexing {len(records)} taxonomy rows into '{QDRANT_COLLECTION}'...")
+        print(f"Indexing {len(specs)} points ({n_anchors} anchors + {n_keywords} keyword "
+              f"points from {len(rows)} rows) into '{QDRANT_COLLECTION}'...")
         batch_size = 256
-        for i in range(0, len(records), batch_size):
-            batch = records[i:i + batch_size]
-            vectors = self.model.encode([r["embed_text"] for r in batch]).tolist()
+        for i in range(0, len(specs), batch_size):
+            batch = specs[i:i + batch_size]
+            vectors = self.model.encode([s["embed_text"] for s in batch]).tolist()
             points = [
                 PointStruct(
                     id=uuid.uuid4().hex, vector=v,
                     payload={
-                        "sub_industry": r["sub_industry"], "industry": r["industry"],
-                        "sector": r["sector"], "curated": r["curated"],
-                        "sic_code": r["sic_code"], "sic_description": r["sic_description"],
+                        "sub_industry": s["sub_industry"], "industry": s["industry"],
+                        "sector": s["sector"], "curated": s["curated"],
+                        "sic_code": s["sic_code"], "sic_description": s["sic_description"],
+                        "point_type": s["point_type"],
                     },
                 )
-                for r, v in zip(batch, vectors)
+                for s, v in zip(batch, vectors)
             ]
             self.qdrant.upsert(collection_name=QDRANT_COLLECTION, points=points)
         print("Taxonomy indexing complete.")
@@ -656,8 +701,17 @@ class TaxonomyVectorService:
         sub_best_point: Dict[str, Dict[str, Any]] = {}  # sub_industry -> payload of its best-scoring hit seen so far
         keyword_hits_detail = []  # per-keyword top hits, for debug output
 
-        for (_, weight), vector in zip(keyword_scores, vectors):
-            hits = self.qdrant.query_points(collection_name=QDRANT_COLLECTION, query=vector, limit=top_k).points
+        # All keyword searches go out in ONE batched Qdrant call instead of
+        # one round-trip per keyword (24x fewer HTTP round-trips per request).
+        # Results come back in request order, so per-keyword processing below
+        # is unchanged.
+        batch_responses = self.qdrant.query_batch_points(
+            collection_name=QDRANT_COLLECTION,
+            requests=[QueryRequest(query=v, limit=top_k, with_payload=True) for v in vectors],
+        )
+
+        for (_, weight), batch_resp in zip(keyword_scores, batch_responses):
+            hits = batch_resp.points
 
             deduped_hits = []
             seen_subs = set()
@@ -682,6 +736,7 @@ class TaxonomyVectorService:
                             "cosine": round(h.score, 4),
                             "distance": round(1.0 - h.score, 4),  # Qdrant cosine distance
                             "curated": h.payload.get("curated", True),
+                            "point_type": h.payload.get("point_type", "anchor"),
                         }
                         for h in deduped_hits[: self.DETAILS_HITS_PER_KEYWORD]
                     ],
@@ -754,6 +809,7 @@ class TaxonomyVectorService:
                         "score": round(sc, 4),
                         "score_percent": round(100.0 * sc / max_score, 2),
                         "curated": sub_best_point[sub].get("curated", True),
+                        "point_type": sub_best_point[sub].get("point_type", "anchor"),
                         "sic_code": sub_best_point[sub].get("sic_code", ""),
                         "sic_description": sub_best_point[sub].get("sic_description", ""),
                     }
@@ -838,6 +894,10 @@ async def lifespan(app: FastAPI):
     global extractor, vector_service
     extractor = KeywordExtractor()
     vector_service = TaxonomyVectorService()
+    # The batch processor + syncer used to live in the Streamlit admin process;
+    # they now run inside this process so the /admin panel controls the live
+    # pipeline directly (Run / Pause / Reset / Sync).
+    engine.ensure_threads()
     yield
 
 
@@ -864,6 +924,7 @@ class ClassificationHit(BaseModel):
     cosine: float
     distance: float
     curated: bool
+    point_type: str = "anchor"  # "anchor" | "keyword" — which taxonomy point matched
 
 
 class ClassificationKeyword(BaseModel):
@@ -879,6 +940,7 @@ class ClassificationMatch(BaseModel):
     score: float
     score_percent: float
     curated: bool
+    point_type: str = "anchor"  # "anchor" | "keyword" — best-scoring point's type
     sic_code: str
     sic_description: str
 
@@ -985,119 +1047,130 @@ def classify(payload: ClassifyRequest) -> ClassificationResponse:
     return ClassificationResponse(**_run_classification(content, payload.domain, payload.include_details))
 
 
+def _classify_one(item: BulkClassifyItem) -> BulkClassificationResult:
+    content = (item.content or "").strip()
+    if not content:
+        return BulkClassificationResult(
+            domain=item.domain, sector="Unknown", industry="Unknown",
+            sub_industry="Unknown",
+            error="'content' must be non-empty text.",
+        )
+    prediction = _run_classification(content, item.domain, item.include_details)
+    return BulkClassificationResult(domain=item.domain, **prediction)
+
+
 @app.post("/classify/bulk", response_model=List[BulkClassificationResult])
 def classify_bulk(payload: List[BulkClassifyItem]) -> List[BulkClassificationResult]:
     """
     Same as /classify, for a batch: pass a JSON array of {"domain": "...",
     "content": "..."} objects. "domain" is optional per item but recommended
     (see ClassifyRequest.domain) -- it's echoed back in each result so
-    callers can correlate responses to inputs by position or by domain. The
+    callers can correlate responses to inputs or by domain. The
     country pipeline runs on each item's own `content`. A single
     malformed/empty item is reported with an "error" field rather than
     failing the whole batch.
     """
-    results = []
-    for item in payload:
-        content = (item.content or "").strip()
-        if not content:
-            results.append(BulkClassificationResult(
-                domain=item.domain, sector="Unknown", industry="Unknown", sub_industry="Unknown",
-                error="'content' must be non-empty text.",
-            ))
-            continue
-
-        prediction = _run_classification(content, item.domain, item.include_details)
-        results.append(BulkClassificationResult(domain=item.domain, **prediction))
-
-    return results
+    return [_classify_one(item) for item in payload]
 
 
 # =============================================================================
-# Admin panel proxy (Streamlit on the API's own port)
+# Admin panel (single-page HTML on the API's own port)
 # =============================================================================
 
-# The Streamlit admin panel (run/app.py) runs with
-# --server.baseUrlPath admin and CORS/XSRF disabled so it can be
-# reverse-proxied here: FastAPI forwards every /admin/* request -- HTTP and
-# WebSocket -- to the panel's own port. One URL then serves everything:
-#     http://host:2000/classify   -> the classification API
-#     http://host:2000/admin      -> the Streamlit admin panel
-ADMIN_PROXY_TARGET = os.getenv("ADMIN_PROXY_TARGET", "http://127.0.0.1:8501")
+# The admin UI is one self-contained page (web/admin.html) served by this
+# process -- no separate Streamlit app. Frontend and backend share one URL:
+#     http://host:20128/admin       -> the admin panel (HTML)
+#     http://host:20128/api/admin/* -> its JSON API
+# The batch processor and syncer threads run inside this process (started in
+# lifespan), so Run / Pause / Reset / Sync control the live pipeline directly.
+ADMIN_HTML_PATH = os.path.join(BASE_DIR, "web", "admin.html")
+_COUNT_CACHE_TTL = 900  # COUNT(*) on 24M rows is slow -- cache it for 15 min
+
+
+def _cached_pg_counts() -> Tuple[Optional[int], Optional[int]]:
+    """(total, processable) staging counts with a TTL cache in the settings."""
+    cfg = store.get_settings()
+    if cfg["count_cache"]:
+        try:
+            cache = json.loads(cfg["count_cache"])
+            if time.time() - cache.get("ts", 0) < _COUNT_CACHE_TTL:
+                return cache.get("total"), cache.get("processable")
+        except Exception:
+            pass
+    try:
+        total = pg.total_companies()
+        processable = pg.processable_companies()
+    except Exception:
+        return None, None
+    store.set_setting(
+        "count_cache",
+        json.dumps({"total": total, "processable": processable, "ts": time.time()}),
+    )
+    return total, processable
 
 
 @app.get("/admin", include_in_schema=False)
-async def admin_redirect() -> RedirectResponse:
-    return RedirectResponse(url="/admin/")
+@app.get("/admin/", include_in_schema=False)
+async def admin_page() -> HTMLResponse:
+    with open(ADMIN_HTML_PATH, encoding="utf-8") as fh:
+        return HTMLResponse(fh.read())
 
 
-@app.api_route(
-    "/admin/{path:path}",
-    methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS", "HEAD"],
-    include_in_schema=False,
-)
-async def admin_proxy(path: str, request: Request) -> Response:
-    target = ADMIN_PROXY_TARGET.rstrip("/")
-    url = f"{target}/admin/{path}"
-    if request.url.query:
-        url += "?" + request.url.query
-    headers = {k: v for k, v in request.headers.items()
-               if k.lower() not in ("host", "content-length")}
-    try:
-        async with httpx.AsyncClient(timeout=60.0) as client:
-            resp = await client.request(request.method, url, headers=headers,
-                                        content=await request.body() or None)
-    except httpx.ConnectError:
-        raise HTTPException(status_code=502,
-                            detail="Admin panel (Streamlit) is not running on "
-                                   f"{ADMIN_PROXY_TARGET}.")
-    # httpx already decompressed the body -> drop the original length/encoding
-    # headers so the re-serialized response stays consistent.
-    resp_headers = {k: v for k, v in resp.headers.items()
-                    if k.lower() not in ("content-length", "content-encoding",
-                                         "transfer-encoding")}
-    return Response(content=resp.content, status_code=resp.status_code,
-                    headers=resp_headers)
+class AdminConfig(BaseModel):
+    api_url: str
+    batch_size: int = 10
+    sync_interval_min: int = 5
 
 
-@app.websocket("/admin/{path:path}")
-async def admin_ws_proxy(websocket: WebSocket, path: str):
-    target = ADMIN_PROXY_TARGET.rstrip("/").replace("http://", "ws://").replace("https://", "wss://")
-    url = f"{target}/admin/{path}"
-    if websocket.url.query:
-        url += "?" + websocket.url.query
+@app.get("/api/admin/overview")
+def admin_overview() -> dict:
+    """Everything the dashboard needs in one call (the page polls it every 5s)."""
+    total, processable = _cached_pg_counts()
+    return {
+        "settings": store.get_settings(),
+        "stats": store.stats(),
+        "counts": {"total": total, "processable": processable},
+        "rate": store.rate_stats(window_min=10),
+        "batches": store.recent_runs(limit=8),
+        "companies": store.recent_companies(limit=10),
+        "server_time": time.strftime("%Y-%m-%d %H:%M:%S"),
+    }
 
-    await websocket.accept()
-    try:
-        kwargs = {"subprotocols": websocket.headers.get_list("sec-websocket-protocol") or None}
-        origin = websocket.headers.get("origin")
-        if origin:
-            kwargs["origin"] = origin
-        async with websockets.connect(url, **kwargs) as upstream:
 
-            async def client_to_upstream():
-                while True:
-                    msg = await websocket.receive()
-                    if msg["type"] == "websocket.disconnect":
-                        break
-                    if msg["type"] == "websocket.receive_text":
-                        await upstream.send(msg["text"])
-                    else:
-                        await upstream.send(msg.get("bytes", b""))
+@app.post("/api/admin/config")
+def admin_save_config(payload: AdminConfig) -> dict:
+    store.set_settings(
+        api_url=payload.api_url.strip(),
+        batch_size=max(1, min(500, int(payload.batch_size))),
+        sync_interval_min=max(1, min(1440, int(payload.sync_interval_min))),
+    )
+    return {"ok": True}
 
-            async def upstream_to_client():
-                async for msg in upstream:
-                    if isinstance(msg, str):
-                        await websocket.send_text(msg)
-                    else:
-                        await websocket.send_bytes(msg)
 
-            await asyncio.gather(client_to_upstream(), upstream_to_client())
-    except websockets.exceptions.WebSocketException:
-        pass  # normal teardown
-    except Exception:
-        pass
-    finally:
-        try:
-            await websocket.close()
-        except Exception:
-            pass
+@app.post("/api/admin/run")
+def admin_run() -> dict:
+    engine.start()
+    return {"ok": True}
+
+
+@app.post("/api/admin/pause")
+def admin_pause() -> dict:
+    engine.pause()
+    return {"ok": True}
+
+
+@app.post("/api/admin/reset")
+def admin_reset() -> dict:
+    engine.reset(start_id=0)
+    return {"ok": True}
+
+
+@app.post("/api/admin/clear")
+def admin_clear() -> dict:
+    store.clear_companies()
+    return {"ok": True}
+
+
+@app.post("/api/admin/sync")
+def admin_sync() -> dict:
+    return engine.sync_now()

@@ -7,7 +7,7 @@ pushes classification results back into `company_profile_global` matched by
 `src_id` (which has a unique index there).
 
 Every function opens its own short-lived connection: the processor, the
-syncer and the Streamlit UI all run in different threads, and psycopg2
+syncer and the admin UI all run in different threads, and psycopg2
 connections are not thread-safe.
 """
 

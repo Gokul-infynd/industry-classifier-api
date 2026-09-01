@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Industry Classifier — Admin Panel</title>
+<style>
+  :root {
+    --bg: #fafafa;
+    --card: #ffffff;
+    --border: #e4e4e7;
+    --muted: #71717a;
+    --muted-2: #a1a1aa;
+    --fg: #18181b;
+    --fg-strong: #09090b;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --primary-soft: #eff6ff;
+    --success: #16a34a;
+    --success-soft: #f0fdf4;
+    --warning: #d97706;
+    --warning-soft: #fffbeb;
+    --danger: #dc2626;
+    --danger-soft: #fef2f2;
+    --info: #2563eb;
+    --info-soft: #eff6ff;
+    --ring: rgba(37, 99, 235, 0.35);
+    --radius: 10px;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.07);
+    --sidebar-w: 280px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+      "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--primary); text-decoration: none; }
+
+  /* ---------- Layout ---------- */
+  .sidebar {
+    position: fixed; inset: 0 auto 0 0; width: var(--sidebar-w);
+    background: var(--card); border-right: 1px solid var(--border);
+    padding: 20px 16px; overflow-y: auto; z-index: 20;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 2px 6px 10px; }
+  .brand .logo {
+    width: 34px; height: 34px; border-radius: 9px; flex: none;
+    background: linear-gradient(135deg, #2563eb, #4f46e5);
+    display: grid; place-items: center; color: #fff;
+    box-shadow: var(--shadow-md);
+  }
+  .brand h1 { font-size: 15px; font-weight: 600; color: var(--fg-strong); line-height: 1.2; }
+  .brand p { font-size: 11px; color: var(--muted-2); }
+  .main { margin-left: var(--sidebar-w); padding: 24px 28px 48px; max-width: 1280px; }
+
+  /* ---------- Header ---------- */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px; gap: 12px; flex-wrap: wrap;
+  }
+  .topbar h2 { font-size: 20px; font-weight: 600; color: var(--fg-strong); }
+  .topbar .sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .topbar-right { display: flex; align-items: center; gap: 10px; }
+  .live-dot { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+  .live-dot::before {
+    content: ""; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--success); box-shadow: 0 0 0 3px var(--success-soft);
+  }
+  .live-dot.off::before { background: var(--danger); box-shadow: 0 0 0 3px var(--danger-soft); }
+
+  /* ---------- Card ---------- */
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 16px 18px;
+  }
+  .card + .card { margin-top: 16px; }
+  .card-title {
+    font-size: 13px; font-weight: 600; color: var(--fg-strong);
+    display: flex; align-items: center; gap: 7px; margin-bottom: 12px;
+  }
+  .card-title svg { color: var(--muted-2); }
+  .card-title .hint { margin-left: auto; font-weight: 400; color: var(--muted-2); font-size: 11.5px; }
+
+  /* ---------- Buttons ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--card); color: var(--fg); font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: background .12s, border-color .12s, box-shadow .12s, color .12s;
+    font-family: inherit;
+  }
+  .btn:hover { background: #f4f4f5; }
+  .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn svg { flex: none; }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+  .btn-success { background: var(--success); border-color: var(--success); color: #fff; }
+  .btn-success:hover { background: #15803d; border-color: #15803d; }
+  .btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .btn-danger:hover { background: #b91c1c; border-color: #b91c1c; }
+  .btn-ghost { border-color: transparent; background: transparent; color: var(--muted); }
+  .btn-ghost:hover { background: #f4f4f5; color: var(--fg); }
+  .btn-sm { width: auto; padding: 5px 10px; font-size: 12px; }
+  .btn-row { display: flex; gap: 8px; }
+
+  /* ---------- Form ---------- */
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; font-weight: 500; color: var(--fg); margin-bottom: 5px; }
+  .field label .opt { color: var(--muted-2); font-weight: 400; }
+  .input {
+    width: 100%; padding: 7px 10px; border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13px; background: var(--card); color: var(--fg);
+    font-family: inherit; transition: border-color .12s, box-shadow .12s;
+  }
+  .input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--ring); }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); margin: 10px 0 8px; cursor: pointer; user-select: none; }
+  .check input { accent-color: var(--danger); width: 15px; height: 15px; }
+  .caption { font-size: 11.5px; color: var(--muted-2); margin-top: 12px; line-height: 1.5; }
+  .caption code { background: #f4f4f5; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; font-size: 11px; }
+
+  /* ---------- KPIs ---------- */
+  .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+  .kpi {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 14px 16px;
+  }
+  .kpi .k-label {
+    font-size: 11.5px; color: var(--muted); font-weight: 500; text-transform: uppercase;
+    letter-spacing: .04em; display: flex; align-items: center; gap: 5px;
+  }
+  .kpi .k-label svg { color: var(--muted-2); cursor: help; }
+  .kpi .k-value { font-size: 24px; font-weight: 650; color: var(--fg-strong); margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .kpi .k-foot { font-size: 11.5px; color: var(--muted-2); margin-top: 3px; }
+
+  /* ---------- Badges / pills ---------- */
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 500;
+    border: 1px solid transparent;
+  }
+  .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .pill-green  { background: var(--success-soft); color: #15803d; border-color: #bbf7d0; }
+  .pill-amber  { background: var(--warning-soft); color: #b45309; border-color: #fde68a; }
+  .pill-blue   { background: var(--info-soft); color: #1d4ed8; border-color: #bfdbfe; }
+  .pill-gray   { background: #f4f4f5; color: var(--muted); border-color: var(--border); }
+  .pill-red    { background: var(--danger-soft); color: #b91c1c; border-color: #fecaca; }
+  .pill-orange { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
+
+  .badge { display: inline-block; padding: 1px 7px; border-radius: 6px; font-size: 11px; font-weight: 500; }
+  .badge-green { background: var(--success-soft); color: #15803d; }
+  .badge-red   { background: var(--danger-soft); color: #b91c1c; }
+  .badge-gray  { background: #f4f4f5; color: var(--muted); }
+
+  /* ---------- Progress ---------- */
+  .progress-wrap { margin-top: 14px; }
+  .progress-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .progress-head b { color: var(--fg-strong); font-weight: 600; }
+  .progress { height: 8px; background: #f4f4f5; border-radius: 999px; overflow: hidden; border: 1px solid #ececee; }
+  .progress > div { height: 100%; background: linear-gradient(90deg, #2563eb, #3b82f6); border-radius: 999px; transition: width .4s ease; min-width: 2px; }
+
+  /* ---------- Tables ---------- */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  thead th {
+    text-align: left; font-size: 11px; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .05em;
+    padding: 8px 10px; background: #fafafa; border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  tbody td { padding: 8px 10px; border-bottom: 1px solid #f1f1f3; color: var(--fg); white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: #fafafa; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  .muted { color: var(--muted); }
+  .domain { color: var(--primary); font-weight: 500; }
+
+  /* ---------- Sync / Live grid ---------- */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  .two-col .card { margin-top: 0; }
+  .stat-line { display: flex; justify-content: space-between; align-items: baseline; padding: 7px 0; border-bottom: 1px dashed #f0f0f2; font-size: 12.5px; }
+  .stat-line:last-of-type { border-bottom: none; }
+  .stat-line .k { color: var(--muted); }
+  .stat-line .v { font-weight: 550; color: var(--fg-strong); text-align: right; }
+  .error-box {
+    background: var(--danger-soft); border: 1px solid #fecaca; color: #b91c1c;
+    border-radius: 8px; padding: 8px 12px; font-size: 12px; margin: 8px 0;
+    word-break: break-word;
+  }
+  .empty { color: var(--muted-2); font-size: 12.5px; padding: 10px 2px; }
+  .kbd { background: #f4f4f5; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; font-size: 11px; font-family: inherit; }
+
+  /* ---------- Toasts ---------- */
+  #toasts { position: fixed; bottom: 18px; right: 18px; display: flex; flex-direction: column; gap: 8px; z-index: 50; }
+  .toast {
+    background: var(--fg-strong); color: #fff; border-radius: 9px; padding: 10px 14px;
+    font-size: 12.5px; box-shadow: var(--shadow-md); display: flex; gap: 9px; align-items: center;
+    max-width: 360px; animation: slide-in .18s ease;
+  }
+  .toast.ok svg { color: #4ade80; }
+  .toast.err svg { color: #f87171; }
+  .toast svg { flex: none; }
+  @keyframes slide-in { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  /* ---------- Misc ---------- */
+  .section-gap { margin-top: 16px; }
+  .inline { display: inline-flex; align-items: center; gap: 6px; }
+  .nowrap { white-space: nowrap; }
+
+  @media (max-width: 1100px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } .two-col { grid-template-columns: 1fr; } }
+  @media (max-width: 760px) { .sidebar { position: static; width: 100%; border-right: none; border-bottom: 1px solid var(--border); } .main { margin-left: 0; padding: 16px; } .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+
+<!-- ===================== Sidebar ===================== -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="logo">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+    </div>
+    <div>
+      <h1>Industry Classifier</h1>
+      <p>Admin Panel</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      Configuration
+    </div>
+    <div class="field">
+      <label for="cfg-api-url">Bulk API URL</label>
+      <input id="cfg-api-url" class="input mono" type="text" spellcheck="false">
+    </div>
+    <div class="field">
+      <label for="cfg-batch">Batch size <span class="opt">(1–500)</span></label>
+      <input id="cfg-batch" class="input" type="number" min="1" max="500" step="1">
+    </div>
+    <div class="field">
+      <label for="cfg-sync">Sync interval <span class="opt">(minutes)</span></label>
+      <input id="cfg-sync" class="input" type="number" min="1" max="1440" step="1">
+    </div>
+    <button id="btn-save" class="btn btn-primary">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      Save config
+    </button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M22 6v12"/></svg>
+      Run control
+    </div>
+    <div class="btn-row">
+      <button id="btn-run" class="btn btn-success">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+        Run
+      </button>
+      <button id="btn-pause" class="btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+        Pause
+      </button>
+    </div>
+    <div style="margin-top:8px">
+      <button id="btn-reset" class="btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        Reset from id 1
+      </button>
+    </div>
+    <label class="check"><input type="checkbox" id="clear-confirm"> I want to wipe local results too</label>
+    <button id="btn-clear" class="btn btn-danger" disabled>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+      Clear local results
+    </button>
+    <p class="caption">Batch cursor, schedule and config all live in <code>run/data/local.db</code> — they survive restarts.</p>
+  </div>
+</aside>
+
+<!-- ===================== Main ===================== -->
+<main class="main">
+  <div class="topbar">
+    <div>
+      <h2>Pipeline overview</h2>
+      <div class="sub">
+        Pipeline status: <span id="status-pill" class="pill pill-gray"><span class="dot"></span>…</span>
+        &nbsp;·&nbsp; cursor at <b id="cursor-id" class="mono">–</b>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="live-dot" id="live-dot">live · 5s</span>
+      <span id="server-clock" class="mono muted" style="font-size:12px"></span>
+    </div>
+  </div>
+
+  <!-- KPI cards -->
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="k-label">Companies (staging)<span title="Total rows in domain_content_staging">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span></div>
+      <div class="k-value" id="k-staging">–</div>
+      <div class="k-foot" id="f-staging">counting…</div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">Processable<span title="Rows with non-null content">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span></div>
+      <div class="k-value" id="k-processable">–</div>
+      <div class="k-foot" id="f-processable"></div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">Processed locally<span title="Rows classified and stored in local SQLite">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span></div>
+      <div class="k-value" id="k-processed">–</div>
+      <div class="k-foot" id="f-processed"></div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">Errors<span title="Rows where the API returned an error">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span></div>
+      <div class="k-value" id="k-errors" style="color:var(--danger)">–</div>
+      <div class="k-foot" id="f-errors"></div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">Synced to live<span title="Rows pushed into company_profile_global">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span></div>
+      <div class="k-value" id="k-synced">–</div>
+      <div class="k-foot" id="f-synced"></div>
+    </div>
+  </div>
+
+  <!-- Progress + throughput -->
+  <div class="card section-gap">
+    <div class="card-title">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      Progress
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-head"><span id="prog-label">–</span><span id="prog-pct">–</span></div>
+      <div class="progress"><div id="prog-bar" style="width:0%"></div></div>
+    </div>
+    <p class="caption" id="throughput" style="margin-top:10px">–</p>
+  </div>
+
+  <!-- Sync / Live run -->
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>
+        Sync to live DB
+        <span class="hint" id="sync-interval-hint"></span>
+      </div>
+      <div class="stat-line"><span class="k">Last sync</span><span class="v" id="sync-last">–</span></div>
+      <div class="stat-line"><span class="k">Next sync</span><span class="v" id="sync-next">–</span></div>
+      <div class="stat-line"><span class="k">Rows synced (total)</span><span class="v mono" id="sync-total">–</span></div>
+      <div class="stat-line"><span class="k">Last result</span><span class="v" id="sync-result">–</span></div>
+      <div style="margin-top:12px">
+        <button id="btn-sync" class="btn btn-sm">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>
+          Sync now (manual)
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M22 6v12"/></svg>
+        Live run
+      </div>
+      <div class="stat-line"><span class="k">Last batch</span><span class="v" id="run-last-batch">–</span></div>
+      <div id="run-error"></div>
+      <div class="card-title" style="margin:10px 0 6px; font-size:12px">Recent batches</div>
+      <div class="table-wrap" id="runs-table"><p class="empty">No batches processed yet — press <span class="kbd">Run</span>.</p></div>
+    </div>
+  </div>
+
+  <!-- Latest companies -->
+  <div class="card section-gap">
+    <div class="card-title">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+      Latest classified companies
+      <span class="hint">10 most recent, local SQLite</span>
+    </div>
+    <div class="table-wrap" id="companies-table"><p class="empty">No companies classified yet.</p></div>
+  </div>
+</main>
+
+<div id="toasts"></div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+
+/* ---------------- helpers ---------------- */
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function fmtCount(n) {
+  if (n === null || n === undefined) return "–";
+  if (n >= 1e9) return (n / 1e9).toFixed(2) + "B";
+  if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
+  return String(n);
+}
+function fmtInt(n) {
+  if (n === null || n === undefined || isNaN(n)) return "–";
+  return Number(n).toLocaleString("en-US");
+}
+function fmtDuration(minutes) {
+  if (!minutes || !isFinite(minutes) || minutes <= 0) return "–";
+  const total = Math.floor(minutes);
+  const days = Math.floor(total / 1440), rem = total % 1440;
+  const hours = Math.floor(rem / 60), mins = rem % 60;
+  const parts = [];
+  if (days) parts.push(days + "d");
+  if (hours || days) parts.push(hours + "h");
+  parts.push(mins + "m");
+  return parts.join(" ");
+}
+function timeAgo(ts) {
+  if (!ts) return "–";
+  const t = new Date(ts.replace(" ", "T"));
+  const s = (Date.now() - t.getTime()) / 1000;
+  if (s < 5) return "just now";
+  if (s < 60) return Math.floor(s) + "s ago";
+  if (s < 3600) return Math.floor(s / 60) + "m ago";
+  if (s < 86400) return Math.floor(s / 3600) + "h ago";
+  return Math.floor(s / 86400) + "d ago";
+}
+
+/* ---------------- toasts ---------------- */
+function toast(msg, kind = "ok") {
+  const el = document.createElement("div");
+  el.className = "toast " + kind;
+  const icon = kind === "ok"
+    ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+    : '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>';
+  el.innerHTML = icon + "<span>" + esc(msg) + "</span>";
+  $("toasts").appendChild(el);
+  setTimeout(() => el.remove(), 4200);
+}
+
+/* ---------------- status pill ---------------- */
+function statusPill(status) {
+  const s = (status || "idle").split(" ")[0];
+  const map = {
+    running:   ["pill-green",  "running"],
+    paused:    ["pill-amber",  "paused"],
+    completed: ["pill-blue",   "completed"],
+    idle:      ["pill-gray",   "idle"],
+    error:     ["pill-red",    "error"],
+  };
+  const [cls, label] = map[s] || ["pill-orange", s];
+  return `<span class="pill ${cls}"><span class="dot"></span>${esc(status)}</span>`;
+}
+
+/* ---------------- config save ---------------- */
+async function postAction(url, body, okMsg) {
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || res.statusText || "request failed");
+    if (okMsg) toast(okMsg);
+    return data;
+  } catch (e) {
+    toast("Action failed: " + e.message, "err");
+    throw e;
+  }
+}
+
+$("btn-run").onclick = () => postAction("/api/admin/run", null, "Run started").then(loadOverview);
+$("btn-pause").onclick = () => postAction("/api/admin/pause", null, "Paused").then(loadOverview);
+$("btn-reset").onclick = () => postAction("/api/admin/reset", null, "Reset from id 1").then(loadOverview);
+$("btn-clear").onclick = () => postAction("/api/admin/clear", null, "Local results cleared").then(loadOverview);
+$("btn-sync").onclick = () => {
+  $("btn-sync").disabled = true;
+  const old = $("btn-sync").innerHTML;
+  $("btn-sync").innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg> Syncing…';
+  postAction("/api/admin/sync", null, null)
+    .then((r) => {
+      toast(`Synced ${r.updated} rows (${r.no_match} no match, ${r.failed} failed) at ${r.at || "now"}`);
+    })
+    .catch(() => {})
+    .finally(() => {
+      $("btn-sync").disabled = false;
+      $("btn-sync").innerHTML = old;
+      loadOverview();
+    });
+};
+$("btn-save").onclick = () => {
+  postAction("/api/admin/config", {
+    api_url: $("cfg-api-url").value.trim(),
+    batch_size: parseInt($("cfg-batch").value, 10),
+    sync_interval_min: parseInt($("cfg-sync").value, 10),
+  }, "Config saved").then(loadOverview);
+};
+$("clear-confirm").onchange = (e) => { $("btn-clear").disabled = !e.target.checked; };
+
+/* ---------------- overview render ---------------- */
+function renderOverview(d) {
+  const cfg = d.settings || {};
+  const s = d.stats || {};
+  const counts = d.counts || {};
+  const rate = d.rate || {};
+
+  $("status-pill").outerHTML = `<span id="status-pill">${statusPill(cfg.status)}</span>`;
+  $("cursor-id").textContent = fmtInt(cfg.last_processed_id);
+
+  /* KPIs */
+  $("k-staging").textContent = fmtCount(counts.total);
+  $("f-staging").textContent = counts.total === null ? "Postgres read failed" : (counts.total !== undefined ? "total rows in staging" : "");
+  $("k-processable").textContent = fmtCount(counts.processable);
+  $("f-processable").textContent = counts.processable === null ? "Postgres read failed" : "";
+  $("k-processed").textContent = fmtInt(s.processed);
+  $("f-processed").textContent = s.last_local_id ? `last staging id ${fmtInt(s.last_local_id)}` : "";
+  $("k-errors").textContent = fmtInt(s.errors);
+  $("f-errors").textContent = "";
+  $("k-synced").textContent = fmtInt(s.synced);
+  $("f-synced").textContent = "";
+
+  /* progress */
+  const processable = counts.processable;
+  const done = (s.processed || 0) + (s.errors || 0);
+  if (processable) {
+    const pct = Math.min(100, (100 * (s.processed || 0)) / processable);
+    $("prog-label").innerHTML = `Processed <b>${fmtInt(s.processed)}</b> of <b>${fmtInt(processable)}</b>`;
+    $("prog-pct").textContent = pct.toFixed(2) + "%";
+    $("prog-bar").style.width = pct + "%";
+  } else {
+    $("prog-label").textContent = processable === null ? "Progress unavailable (Postgres read failed)" : "No processable rows yet";
+    $("prog-pct").textContent = "–";
+    $("prog-bar").style.width = "0%";
+  }
+
+  /* throughput */
+  const remaining = Math.max(0, (processable || 0) - done);
+  let speed = rate.rate_per_min || 0;
+  let eta = speed > 0 ? remaining / speed : 0;
+  let speedLabel = speed > 0 ? speed.toFixed(1) + "/min" : "—";
+  if (speed <= 0 && rate.overall_per_min > 0) {
+    speed = rate.overall_per_min;
+    eta = remaining / speed;
+    speedLabel = speed.toFixed(1) + "/min";
+  }
+  $("throughput").innerHTML =
+    `⚡ Speed: <b>${esc(speedLabel)}</b> (≈${(speed * 60).toFixed(0)}/hr · last 10 min) · ` +
+    `<b>${fmtInt(rate.recent)}</b> rows in window · overall ${(rate.overall_per_min || 0).toFixed(1)}/min · ` +
+    `remaining <b>${esc(fmtCount(remaining))}</b> · ETA <b>${esc(fmtDuration(eta))}</b>`;
+
+  /* sync card */
+  $("sync-interval-hint").textContent = `every ${cfg.sync_interval_min} min`;
+  $("sync-last").textContent = cfg.last_sync_at ? `${cfg.last_sync_at} · ${timeAgo(cfg.last_sync_at)}` : "never";
+  $("sync-next").textContent = cfg.next_sync_at || "—";
+  $("sync-total").textContent = fmtInt(cfg.rows_synced_total);
+  const lr = cfg.last_sync_result;
+  if (lr && typeof lr === "object") {
+    $("sync-result").innerHTML =
+      `${fmtInt(lr.rows_attempted)} attempted → ${fmtInt(lr.updated)} updated, ` +
+      `${fmtInt(lr.no_match)} no match, ${fmtInt(lr.failed)} failed`;
+  } else if (typeof lr === "string" && lr) {
+    $("sync-result").textContent = lr;
+  } else {
+    $("sync-result").textContent = "—";
+  }
+
+  /* live run card */
+  $("run-last-batch").innerHTML = cfg.last_batch_at
+    ? `<b>${fmtInt(cfg.last_batch_rows)} rows</b> · ${esc(cfg.last_batch_at)} · ${timeAgo(cfg.last_batch_at)}`
+    : "—";
+  const errEl = $("run-error");
+  if (cfg.last_error) {
+    errEl.innerHTML = `<div class="error-box">⚠ ${esc(cfg.last_error)}</div>`;
+  } else {
+    errEl.innerHTML = "";
+  }
+  renderRuns(d.batches || []);
+  renderCompanies(d.companies || []);
+}
+
+function renderRuns(batches) {
+  const el = $("runs-table");
+  if (!batches.length) {
+    el.innerHTML = '<p class="empty">No batches processed yet — press <span class="kbd">Run</span>.</p>';
+    return;
+  }
+  el.innerHTML = `<table>
+    <thead><tr>
+      <th>Batch</th><th>Started</th><th class="num">Last id</th>
+      <th class="num">Fetched</th><th class="num">OK</th><th class="num">Errors</th>
+    </tr></thead><tbody>` +
+    batches.map((b) => `<tr>
+      <td class="mono">#${esc(b.batch_no)}</td>
+      <td class="muted">${esc(b.started_at)}</td>
+      <td class="num mono">${fmtInt(b.last_id)}</td>
+      <td class="num">${fmtInt(b.rows_fetched)}</td>
+      <td class="num" style="color:var(--success)">${fmtInt(b.rows_ok)}</td>
+      <td class="num" style="color:${(b.rows_error || 0) > 0 ? "var(--danger)" : "inherit"}">${fmtInt(b.rows_error)}</td>
+    </tr>`).join("") + "</tbody></table>";
+}
+
+function renderCompanies(rows) {
+  const el = $("companies-table");
+  if (!rows.length) {
+    el.innerHTML = '<p class="empty">No companies classified yet.</p>';
+    return;
+  }
+  el.innerHTML = `<table>
+    <thead><tr>
+      <th class="num">Staging id</th><th class="num">src_id</th><th>Domain</th><th>Sector</th>
+      <th>Industry</th><th>Sub-industry</th><th>Country</th><th>Status</th><th>Processed</th>
+    </tr></thead><tbody>` +
+    rows.map((c) => {
+      const statusBadge = c.status === "error"
+        ? '<span class="badge badge-red">error</span>'
+        : c.status === "processed"
+          ? '<span class="badge badge-green">processed</span>'
+          : `<span class="badge badge-gray">${esc(c.status)}</span>`;
+      return `<tr>
+        <td class="num mono">${fmtInt(c.id)}</td>
+        <td class="num mono muted">${fmtInt(c.src_id)}</td>
+        <td class="domain">${esc(c.domain)}</td>
+        <td>${esc(c.sector)}</td>
+        <td>${esc(c.industry)}</td>
+        <td>${esc(c.sub_industry)}</td>
+        <td>${esc(c.country || "–")}</td>
+        <td>${statusBadge}</td>
+        <td class="muted">${esc(c.processed_at)}</td>
+      </tr>`;
+    }).join("") + "</tbody></table>";
+}
+
+/* ---------------- polling ---------------- */
+async function loadOverview() {
+  try {
+    const res = await fetch("/api/admin/overview");
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const d = await res.json();
+    $("live-dot").className = "live-dot";
+    renderOverview(d);
+    if (d.server_time) $("server-clock").textContent = d.server_time;
+    syncForm(d.settings);
+  } catch (e) {
+    $("live-dot").className = "live-dot off";
+    toast("Cannot reach admin API: " + e.message, "err");
+  }
+}
+
+function syncForm(cfg) {
+  // Don't clobber a value the user is actively editing.
+  if (document.activeElement !== $("cfg-api-url")) $("cfg-api-url").value = cfg.api_url || "";
+  if (document.activeElement !== $("cfg-batch")) $("cfg-batch").value = cfg.batch_size ?? "";
+  if (document.activeElement !== $("cfg-sync")) $("cfg-sync").value = cfg.sync_interval_min ?? "";
+}
+
+loadOverview();
+setInterval(loadOverview, 5000);
+</script>
+</body>
+</html>

@@ -9,7 +9,7 @@ Holds:
   * runs: one row per processed batch (for the "recent batches" view).
 
 All access goes through one connection guarded by a lock; WAL mode keeps the
-processor / syncer threads and the Streamlit UI from blocking each other.
+processor / syncer threads and the admin UI from blocking each other.
 """
 
 import json
